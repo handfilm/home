@@ -31,7 +31,9 @@ export type MasterEventType =
   | 'RAWX_TOGGLE_SAVED_LOOKBOOK'
   | 'RAWX_THEATER_MODE'
   | 'HERO_CINEMA_SLIDE_CHANGE'
-  | 'HERO_CTA_CLICK';
+  | 'HERO_CTA_CLICK'
+  | 'HYDRATE_ALL_PAGE_MEDIA'
+  | 'HANDFILM_HYDRATE_STUDIO_MEDIA';
 
 export interface TelemetryPayload {
   [key: string]: string | number | boolean | null | undefined | object;

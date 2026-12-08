@@ -10,6 +10,11 @@ import { getStoredVisitorState, recordPortalVisit } from './services/visitorStat
 import { trackEvent } from './services/analytics';
 import { useSeoHead } from './hooks/useSeoHead';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
+import {
+  HostnameDeviceLockState,
+  applyHostnameDeviceLockToDocument,
+  resolveHostnameDeviceLock,
+} from './utils/hostnameDeviceLock';
 
 import GrainCanvas from './components/GrainCanvas';
 import CustomCursor from './components/CustomCursor';
@@ -42,6 +47,7 @@ interface AppShellProps {
   setTasks: React.Dispatch<React.SetStateAction<TaskItem[]>>;
   currentSectionIndex: number;
   setCurrentSectionIndex: React.Dispatch<React.SetStateAction<number>>;
+  deviceLock: HostnameDeviceLockState;
 }
 
 function AppShell({
@@ -54,6 +60,7 @@ function AppShell({
   setTasks,
   currentSectionIndex,
   setCurrentSectionIndex,
+  deviceLock,
 }: AppShellProps) {
   const { colorMode, toggleColorMode, palette, isDark } = useTheme();
   const [loading, setLoading] = useState(true);
@@ -403,7 +410,10 @@ function AppShell({
 
   return (
     <div
-      className={`min-h-[100dvh] flex flex-col relative overflow-x-clip hh-theme-transition ${activeGradeObj?.cls || ''} ${
+      data-device-mode={deviceLock.mode}
+      className={`min-h-[100dvh] flex flex-col relative overflow-x-clip hh-theme-transition ${
+        deviceLock.isLockedDesktopStudioHost ? 'min-w-[1280px]' : ''
+      } ${activeGradeObj?.cls || ''} ${
         language === 'bn' ? 'bangla-text' : ''
       }`}
       style={{
@@ -680,12 +690,24 @@ export default function App() {
   const [sections, setSections] = useState<SectionItem[]>(INITIAL_SECTIONS);
   const [tasks, setTasks] = useState<TaskItem[]>(INITIAL_TASKS);
 
+  const deviceLock = useMemo(() => resolveHostnameDeviceLock(), []);
+
+  useEffect(() => {
+    applyHostnameDeviceLockToDocument(deviceLock);
+  }, [deviceLock]);
+
   const initialRoute = useMemo(
     () => getInitialRouteFromUrl(INITIAL_SECTIONS.map((s) => s.id)),
     []
   );
 
-  const [activeTab, setActiveTabState] = useState<ActiveTab>(initialRoute.tab);
+  const [activeTab, setActiveTabState] = useState<ActiveTab>(() => {
+    const hasExplicitHash = typeof window !== 'undefined' && window.location.hash.length > 1;
+    if (!hasExplicitHash && deviceLock.isLockedDesktopStudioHost) {
+      return 'handfilm';
+    }
+    return initialRoute.tab;
+  });
   const [targetRawxDropId, setTargetRawxDropId] = useState<string | null>(initialRoute.rawxDropId);
   const [currentSectionIndex, setCurrentSectionIndex] = useState<number>(() => {
     if (initialRoute.portalId) {
@@ -742,9 +764,9 @@ export default function App() {
         setTasks={setTasks}
         currentSectionIndex={currentSectionIndex}
         setCurrentSectionIndex={setCurrentSectionIndex}
+        deviceLock={deviceLock}
       />
     </ThemeProvider>
   );
 }
 // END OF FILE: src/App.tsx
-

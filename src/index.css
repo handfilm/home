@@ -878,4 +878,11 @@ html[lang="bn"] * {
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
+
+/* Strict Hostname Device Lock: Studio Subdomains Always Render Full Desktop Studio UI */
+html[data-device-mode="desktop-studio"],
+html[data-device-mode="desktop-studio"] body {
+  min-width: 1280px;
+  overflow-x: auto;
+}
 /* END OF FILE: src/index.css */

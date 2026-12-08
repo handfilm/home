@@ -33,6 +33,14 @@ import {
 import { trackEvent } from '../../services/analytics';
 import { Language, TRANSLATIONS, TranslationDictionary } from '../../i18n/translations';
 import { useTheme } from '../../context/ThemeContext';
+import {
+  CORE_STUDIO_HYDRATION_ORDER,
+  HydratedMediaRecord,
+  PHOTOREALISTIC_STUDIO_ASSETS,
+  getStudioVisualSlot,
+  hydrateAllPageMedia,
+  loadAllHydratedMediaFromIdb,
+} from '../../services/geminiVisualHydrator';
 
 import adCampaignsImg from '../../assets/images/handfilm_ad_campaigns_1795465510343.jpg';
 import studioProjectsImg from '../../assets/images/handfilm_studio_projects_1795465511068.jpg';
@@ -80,6 +88,7 @@ interface VerticalShowcaseCard {
 
 interface ModelShowcaseItem {
   id: string;
+  slotId: string;
   name: string;
   kicker: string;
   filterGroup: 'editor' | 'ai' | 'commerce';
@@ -89,9 +98,62 @@ interface ModelShowcaseItem {
   highlights: string[];
   query: string;
   href: string;
+  imageUrl: string;
   gradientClass: string;
   accentHex: string;
 }
+
+interface CoreStudioSuiteCard {
+  readonly slotId: 'storyboard' | 'gapcut' | 'gapshot' | 'bumbit' | 'gaptoon';
+  readonly name: string;
+  readonly badge: string;
+  readonly host: string;
+  readonly href: string;
+  readonly summary: string;
+}
+
+const CORE_STUDIO_SUITE_CARDS: readonly CoreStudioSuiteCard[] = [
+  {
+    slotId: 'storyboard',
+    name: 'Storyboard',
+    badge: 'BTS RIG // 24FPS',
+    host: 'storyboard.handsandhead.com',
+    href: 'https://storyboard.handsandhead.com/',
+    summary: 'WebGL2 Cinema NLE & 100-Shot AI Storyboard Engine.',
+  },
+  {
+    slotId: 'gapcut',
+    name: 'GapCut',
+    badge: 'NLE COLOR SUITE',
+    host: 'gapcut.handsandhead.com',
+    href: 'https://gapcut.handsandhead.com/',
+    summary: 'Rapid magnetic timeline & tactile cinema color grading.',
+  },
+  {
+    slotId: 'gapshot',
+    name: 'GapShot',
+    badge: '100MM 316L MACRO',
+    host: 'gapshot.handsandhead.com',
+    href: 'https://gapshot.handsandhead.com/',
+    summary: '4K editorial macro studio for 316L steel & full-grain hide.',
+  },
+  {
+    slotId: 'bumbit',
+    name: 'BumBit',
+    badge: 'BEAT-SYNC DSP',
+    host: 'bumbit.handsandhead.com',
+    href: 'https://bumbit.handsandhead.com/',
+    summary: 'Analog-warm mastering console & transient beat quantization.',
+  },
+  {
+    slotId: 'gaptoon',
+    name: 'GapToon 3D',
+    badge: '3D MODE RENDER',
+    host: 'gaptoon.handsandhead.com',
+    href: 'https://gaptoon.handsandhead.com/',
+    summary: 'Feature-grade Pixar-style 3D character & scene animation studio.',
+  },
+] as const;
 
 interface WorkflowStep {
   number: string;
@@ -442,6 +504,7 @@ const VERTICAL_SHOWCASE_CARDS: VerticalShowcaseCard[] = [
 const MODEL_SHOWCASE_ITEMS: ModelShowcaseItem[] = [
   {
     id: 'easy-cockpit',
+    slotId: 'storyboard',
     name: 'Easy Cockpit',
     kicker: '01 / GUIDED',
     filterGroup: 'editor',
@@ -451,11 +514,13 @@ const MODEL_SHOWCASE_ITEMS: ModelShowcaseItem[] = [
     highlights: ['Auto Trim', 'Bangla Captions', '9:16 Preset'],
     query: '?mode=easy',
     href: buildStoryboardUrl('mode=easy'),
+    imageUrl: PHOTOREALISTIC_STUDIO_ASSETS.storyboard,
     gradientClass: 'from-cyan-500/25 via-sky-500/10 to-indigo-500/20',
     accentHex: '#06b6d4',
   },
   {
     id: 'beast-nle',
+    slotId: 'gapcut',
     name: 'Beast NLE',
     kicker: '02 / MULTI-TRACK',
     filterGroup: 'editor',
@@ -465,11 +530,13 @@ const MODEL_SHOWCASE_ITEMS: ModelShowcaseItem[] = [
     highlights: ['Multi-Track', '2D Mood-Pad', '.MOV/.MKV Native'],
     query: '?mode=beast',
     href: buildStoryboardUrl('mode=beast'),
+    imageUrl: PHOTOREALISTIC_STUDIO_ASSETS.gapcut,
     gradientClass: 'from-violet-500/25 via-indigo-500/10 to-cyan-500/20',
     accentHex: '#8b5cf6',
   },
   {
     id: 'capcut-rapid',
+    slotId: 'bumbit',
     name: 'CapCut Rapid',
     kicker: '03 / MAGNETIC',
     filterGroup: 'editor',
@@ -479,11 +546,13 @@ const MODEL_SHOWCASE_ITEMS: ModelShowcaseItem[] = [
     highlights: ['Beat Markers', 'Speed-Ramp', 'Safe-Zones'],
     query: '?mode=capcut',
     href: buildStoryboardUrl('mode=capcut'),
+    imageUrl: PHOTOREALISTIC_STUDIO_ASSETS.bumbit,
     gradientClass: 'from-sky-500/25 via-cyan-500/15 to-teal-500/20',
     accentHex: '#0284c7',
   },
   {
     id: 'smart-eye-vision',
+    slotId: 'gaptoon',
     name: 'Smart-Eye Vision',
     kicker: '04 / VISION AI',
     filterGroup: 'ai',
@@ -493,11 +562,13 @@ const MODEL_SHOWCASE_ITEMS: ModelShowcaseItem[] = [
     highlights: ['Subject Lock', 'Dead-Air Cut', 'Mask Cutout'],
     query: '?tool=smart-eye',
     href: buildStoryboardUrl('tool=smart-eye'),
+    imageUrl: PHOTOREALISTIC_STUDIO_ASSETS.gaptoon,
     gradientClass: 'from-indigo-500/25 via-violet-500/15 to-cyan-500/20',
     accentHex: '#7c3aed',
   },
   {
     id: 'ad-studio-gen',
+    slotId: 'gapshot',
     name: 'AD Studio',
     kicker: '05 / COMMERCE',
     filterGroup: 'commerce',
@@ -507,11 +578,13 @@ const MODEL_SHOWCASE_ITEMS: ModelShowcaseItem[] = [
     highlights: ['SKU-to-Video', 'Bangla Titles', 'WhatsApp CTA'],
     query: '?tool=ad-studio',
     href: buildStoryboardUrl('tool=ad-studio'),
+    imageUrl: PHOTOREALISTIC_STUDIO_ASSETS.gapshot,
     gradientClass: 'from-cyan-500/25 via-emerald-500/10 to-sky-500/20',
     accentHex: '#06b6d4',
   },
   {
     id: 'reels-reframe',
+    slotId: 'storyboard',
     name: 'Reels Reframe',
     kicker: '06 / RESIZE AI',
     filterGroup: 'ai',
@@ -521,6 +594,7 @@ const MODEL_SHOWCASE_ITEMS: ModelShowcaseItem[] = [
     highlights: ['Pan Tracking', 'Safe-Zones', 'Batch Export'],
     query: '?tool=reframe-9-16',
     href: buildStoryboardUrl('tool=reframe-9-16'),
+    imageUrl: studioProjectsImg,
     gradientClass: 'from-violet-500/25 via-fuchsia-500/10 to-sky-500/20',
     accentHex: '#8b5cf6',
   },
@@ -637,6 +711,36 @@ export default function HandFilmHubView({
   const [expandedVerticalId, setExpandedVerticalId] = useState<string | null>(null);
   const [expandedModelId, setExpandedModelId] = useState<string | null>(null);
   const [expandedDiscoverId, setExpandedDiscoverId] = useState<string | null>(null);
+
+  // Persistent IndexedDB + R2 + Gemini Studio Media Vault
+  const [studioHydratedMap, setStudioHydratedMap] = useState<Record<string, HydratedMediaRecord>>({});
+  const [isHydratingStudio, setIsHydratingStudio] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    void loadAllHydratedMediaFromIdb().then((cached) => {
+      if (active && Object.keys(cached).length > 0) {
+        setStudioHydratedMap(cached);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleHydrateStudioSuites = async (): Promise<void> => {
+    if (isHydratingStudio) return;
+    setIsHydratingStudio(true);
+    try {
+      const results = await hydrateAllPageMedia(CORE_STUDIO_HYDRATION_ORDER, undefined, {
+        forceRefresh: true,
+      });
+      setStudioHydratedMap((prev) => ({ ...prev, ...results }));
+      trackEvent('HANDFILM_HYDRATE_STUDIO_MEDIA', { count: Object.keys(results).length });
+    } finally {
+      setIsHydratingStudio(false);
+    }
+  };
 
   const navContainerRef = useRef<HTMLDivElement | null>(null);
   const closeHoverTimerRef = useRef<number | null>(null);
@@ -1293,6 +1397,81 @@ export default function HandFilmHubView({
               );
             })}
           </div>
+
+          {/* CORE AI STUDIO SUITES (DESKTOP-LOCKED: STORYBOARD, GAPCUT, GAPSHOT, BUMBIT, GAPTOON 3D) */}
+          <div className="mt-6 pt-5 border-t" style={{ borderColor: 'var(--hh-border)' }}>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
+              <div className="flex flex-wrap items-center gap-2 font-space-mono text-[10.5px] uppercase tracking-[0.16em]">
+                <span className="font-bold" style={{ color: 'var(--hh-accent)' }}>
+                  5 CORE AI STUDIO ENGINES
+                </span>
+                <span aria-hidden="true" style={{ color: 'var(--hh-border)' }}>·</span>
+                <span style={{ color: 'var(--hh-muted)' }}>
+                  DESKTOP STUDIO LOCKED · R2 + INDEXEDDB PHOTOREALISTIC VAULT
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleHydrateStudioSuites()}
+                disabled={isHydratingStudio}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-space-mono text-[10.5px] font-bold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+                style={{
+                  backgroundColor: 'var(--hh-surface)',
+                  borderColor: 'var(--hh-accent)',
+                  color: 'var(--hh-accent)',
+                }}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{isHydratingStudio ? 'HYDRATING STUDIO MEDIA...' : 'HYDRATE AI MEDIA'}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {CORE_STUDIO_SUITE_CARDS.map((suite) => {
+                const mediaUrl =
+                  studioHydratedMap[suite.slotId]?.imageUrl ?? getStudioVisualSlot(suite.slotId).defaultImageUrl;
+                return (
+                  <a
+                    key={suite.slotId}
+                    href={suite.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackStoryboardLaunch(`core_suite_${suite.slotId}`, suite.href)}
+                    className="group relative h-[168px] rounded-[16px] overflow-hidden border bg-[#09090b] transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between p-3.5"
+                    style={{ borderColor: 'var(--hh-border)' }}
+                  >
+                    <img
+                      src={mediaUrl}
+                      alt={`${suite.name} photorealistic 4K studio frame`}
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-[1.06]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/35 to-black/40"
+                    />
+                    <div className="relative z-10 flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded bg-black/65 backdrop-blur-md border border-white/15 font-space-mono text-[9.5px] font-bold uppercase tracking-wider text-[#f59e0b]">
+                        {suite.badge}
+                      </span>
+                      <ArrowUpRight className="w-3.5 h-3.5 text-white/80 group-hover:text-[#06b6d4] transition-colors shrink-0" />
+                    </div>
+                    <div className="relative z-10 space-y-0.5">
+                      <div className="text-base font-extrabold tracking-tight text-white leading-tight">
+                        {suite.name}
+                      </div>
+                      <p className="text-[11px] text-zinc-200/90 leading-snug line-clamp-1">
+                        {suite.summary}
+                      </p>
+                      <div className="font-space-mono text-[9.5px] text-zinc-400 truncate">
+                        {suite.host}
+                      </div>
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
         </section>
 
         {/* ════════════════════════════════════════════════════════════════════════
@@ -1381,29 +1560,30 @@ export default function HandFilmHubView({
                     boxShadow: 'var(--hh-card-shadow)',
                   }}
                 >
-                  {/* Abstract Airy Studio Visual Wave Backdrop */}
+                  {/* Photorealistic Studio Frame Backdrop (Zero Vector Wireframes) */}
+                  <img
+                    src={studioHydratedMap[model.slotId]?.imageUrl ?? model.imageUrl}
+                    alt={`${model.name} photorealistic studio engine`}
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-cover opacity-75 transition-transform duration-500 group-hover:scale-[1.06]"
+                  />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -right-12 -top-12 w-48 h-48 rounded-full blur-3xl opacity-35 transition-transform duration-500 group-hover:scale-125"
-                    style={{ backgroundColor: model.accentHex }}
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/92 via-black/40 to-black/45"
                   />
 
                   {/* Resting Minimal Badge Only */}
                   <div className="relative z-10 flex items-center justify-between gap-2">
                     <span
-                      className="px-3 py-1 rounded-full border font-space-mono text-[10px] font-bold uppercase tracking-wider"
+                      className="px-3 py-1 rounded-full border font-space-mono text-[10px] font-bold uppercase tracking-wider bg-black/65 backdrop-blur-md"
                       style={{
-                        backgroundColor: 'var(--hh-bg)',
-                        borderColor: 'var(--hh-border)',
+                        borderColor: 'rgba(255,255,255,0.18)',
                         color: model.accentHex,
                       }}
                     >
                       {model.badge}
                     </span>
-                    <span
-                      className="font-space-mono text-[10.5px] tabular-nums"
-                      style={{ color: 'var(--hh-muted)' }}
-                    >
+                    <span className="font-space-mono text-[10.5px] tabular-nums text-zinc-200">
                       {model.latency}
                     </span>
                   </div>
@@ -1416,10 +1596,7 @@ export default function HandFilmHubView({
                         : 'group-hover:opacity-0 group-hover:translate-y-4'
                     }`}
                   >
-                    <h3
-                      className="text-3xl font-bold tracking-tight leading-none"
-                      style={{ color: 'var(--hh-text)' }}
-                    >
+                    <h3 className="text-3xl font-bold tracking-tight leading-none text-white">
                       {model.name}
                     </h3>
                   </div>

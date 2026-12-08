@@ -595,6 +595,182 @@ async function startServer() {
     }
   });
 
+  // API: Media Engine Runtime Status (Server Gemini + Cloudflare R2 + Model Registry)
+  app.get("/api/media/status", (_req, res) => {
+    const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+    const r2MediaBase = (
+      process.env.VITE_R2_PUBLIC_URL || "https://api.handsandhead.com/media"
+    )
+      .trim()
+      .replace(/\/+$/, "");
+
+    res.json({
+      available: apiKey.length > 0,
+      r2MediaBase,
+      models: {
+        imagePrimary: "gemini-nano-banana-2.1",
+        imageFast: "gemini-3.1-flash-lite-image",
+        video: "gemini-omni-1.2-flash",
+        keyframe: "gemini-4-hydrogen",
+      },
+    });
+  });
+
+  // API: Server-Side Gemini AI Photorealistic Image Hydration (Strict Validation + Paid Key Guard)
+  app.post("/api/media/hydrate-image", async (req, res) => {
+    const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+    if (!apiKey) {
+      res.status(200).json({ hydrated: false, reason: "NO_PAID_KEY" });
+      return;
+    }
+
+    const body = req.body as {
+      slotId?: unknown;
+      prompt?: unknown;
+      aspectRatio?: unknown;
+      quality?: unknown;
+    };
+
+    const slotId = typeof body.slotId === "string" ? body.slotId.trim().toLowerCase().slice(0, 48) : "";
+    const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 480) : "";
+    const rawAspect = typeof body.aspectRatio === "string" ? body.aspectRatio.trim() : "16:9";
+    const allowedAspects = new Set(["16:9", "4:3", "9:16", "1:1"]);
+    const aspectRatio = allowedAspects.has(rawAspect) ? rawAspect : "16:9";
+    const quality = body.quality === "4k" ? "4k" : "standard";
+
+    if (!slotId || !/^[a-z0-9_-]+$/.test(slotId) || prompt.length < 12) {
+      res.status(400).json({ hydrated: false, error: "Invalid image hydration parameters" });
+      return;
+    }
+
+    const model = quality === "4k" ? "gemini-nano-banana-2.1" : "gemini-3.1-flash-lite-image";
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: {
+            "User-Agent": "aistudio-build",
+          },
+        },
+      });
+
+      const response = await ai.models.generateContent({
+        model,
+        contents: {
+          parts: [{ text: prompt }],
+        },
+        config: {
+          imageConfig:
+            quality === "4k"
+              ? { aspectRatio, imageSize: "4K" }
+              : { aspectRatio },
+        },
+      });
+
+      const parts = response.candidates?.[0]?.content?.parts ?? [];
+      for (const part of parts) {
+        const inlineData = part.inlineData;
+        if (inlineData && typeof inlineData.data === "string" && inlineData.data.length > 0) {
+          const mimeType =
+            typeof inlineData.mimeType === "string" && inlineData.mimeType.startsWith("image/")
+              ? inlineData.mimeType
+              : "image/jpeg";
+          res.json({
+            hydrated: true,
+            slotId,
+            imageUrl: `data:${mimeType};base64,${inlineData.data}`,
+            mimeType,
+            model,
+          });
+          return;
+        }
+      }
+
+      res.status(502).json({ hydrated: false, error: "No image data returned by Gemini model" });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Image hydration failed";
+      res.status(502).json({ hydrated: false, error: message });
+    }
+  });
+
+  // API: Server-Side Gemini Omni Motion Video Hydration (Interactions API)
+  app.post("/api/media/hydrate-video", async (req, res) => {
+    const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+    if (!apiKey) {
+      res.status(200).json({ hydrated: false, reason: "NO_PAID_KEY" });
+      return;
+    }
+
+    const body = req.body as {
+      slotId?: unknown;
+      prompt?: unknown;
+      aspectRatio?: unknown;
+    };
+
+    const slotId = typeof body.slotId === "string" ? body.slotId.trim().toLowerCase().slice(0, 48) : "";
+    const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 480) : "";
+    const aspectRatio: "16:9" | "9:16" = body.aspectRatio === "9:16" ? "9:16" : "16:9";
+
+    if (!slotId || !/^[a-z0-9_-]+$/.test(slotId) || prompt.length < 12) {
+      res.status(400).json({ hydrated: false, error: "Invalid video hydration parameters" });
+      return;
+    }
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: {
+            "User-Agent": "aistudio-build",
+          },
+        },
+      });
+
+      const interaction = await ai.interactions.create(
+        {
+          model: "gemini-omni-1.2-flash",
+          input: prompt,
+          background: false,
+          store: false,
+          stream: false,
+          response_format: {
+            type: "video",
+            aspect_ratio: aspectRatio,
+            duration: "5s",
+            resolution: "720p",
+          },
+        },
+        { timeout: 300000 }
+      );
+
+      const outputVideo = (
+        interaction as unknown as {
+          output_video?: { data?: string; mime_type?: string };
+        }
+      ).output_video;
+
+      if (outputVideo && typeof outputVideo.data === "string" && outputVideo.data.length > 0) {
+        const mime =
+          typeof outputVideo.mime_type === "string" && outputVideo.mime_type.startsWith("video/")
+            ? outputVideo.mime_type
+            : "video/mp4";
+        res.json({
+          hydrated: true,
+          slotId,
+          videoUrl: `data:${mime};base64,${outputVideo.data}`,
+          model: "gemini-omni-1.2-flash",
+        });
+        return;
+      }
+
+      res.status(502).json({ hydrated: false, error: "No video data returned by Gemini Omni model" });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Video hydration failed";
+      res.status(502).json({ hydrated: false, error: message });
+    }
+  });
+
   // API: Get room sync state
   app.get("/api/sync/room/:roomId", (req, res) => {
     const { roomId, room } = getOrCreateRoom(req.params.roomId);

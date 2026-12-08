@@ -5,6 +5,14 @@ import { Language, TranslationDictionary } from '../i18n/translations';
 import { trackEvent } from '../services/analytics';
 import { useTheme } from '../context/ThemeContext';
 import { checkGeminiHydrationAvailable } from '../services/cinemaKeyframeService';
+import {
+  BatchHydrationProgress,
+  CORE_STUDIO_HYDRATION_ORDER,
+  HydratedMediaRecord,
+  hydrateAllPageMedia,
+  hydrateSlotVisual,
+  loadAllHydratedMediaFromIdb,
+} from '../services/geminiVisualHydrator';
 import { buildOfficialWhatsAppUrl } from '../config/officialContactConfig';
 import HeroCinemaSlider from './HeroCinemaSlider';
 import DynamicPortalCard from './DynamicPortalCard';
@@ -23,6 +31,7 @@ import {
   Smartphone,
   Compass,
   Activity,
+  Sparkles,
 } from 'lucide-react';
 
 interface HomeLandingProps {
@@ -98,6 +107,9 @@ export default function HomeLanding({
   const [clockUtc, setClockUtc] = useState<string>(() => new Date().toISOString().slice(11, 19));
   const [expandedPillar, setExpandedPillar] = useState<PillarKey | null>(null);
   const [geminiAvailable, setGeminiAvailable] = useState<boolean>(false);
+  const [hydratedMediaMap, setHydratedMediaMap] = useState<Record<string, HydratedMediaRecord>>({});
+  const [isBatchHydrating, setIsBatchHydrating] = useState<boolean>(false);
+  const [batchProgress, setBatchProgress] = useState<BatchHydrationProgress | null>(null);
   const [tiltState, setTiltState] = useState<Record<PillarKey, { rx: number; ry: number }>>({
     storyboard: { rx: 0, ry: 0 },
     b2b: { rx: 0, ry: 0 },
@@ -120,10 +132,40 @@ export default function HomeLanding({
     void checkGeminiHydrationAvailable().then((avail) => {
       if (active) setGeminiAvailable(avail);
     });
+    void loadAllHydratedMediaFromIdb().then((cached) => {
+      if (active && Object.keys(cached).length > 0) {
+        setHydratedMediaMap(cached);
+      }
+    });
     return () => {
       active = false;
     };
   }, []);
+
+  const handleHydrateSinglePortal = async (portalId: string): Promise<void> => {
+    const record = await hydrateSlotVisual(portalId, { forceRefresh: true });
+    setHydratedMediaMap((prev) => ({ ...prev, [record.slotId]: record }));
+  };
+
+  const handleHydrateAllPageMedia = async (): Promise<void> => {
+    if (isBatchHydrating) return;
+    setIsBatchHydrating(true);
+    try {
+      const slotIds = [
+        ...CORE_STUDIO_HYDRATION_ORDER,
+        ...sections.map((s) => s.id),
+      ];
+      const results = await hydrateAllPageMedia(
+        slotIds,
+        (progress) => setBatchProgress(progress),
+        { forceRefresh: true }
+      );
+      setHydratedMediaMap((prev) => ({ ...prev, ...results }));
+      trackEvent('HYDRATE_ALL_PAGE_MEDIA', { count: Object.keys(results).length });
+    } finally {
+      setIsBatchHydrating(false);
+    }
+  };
 
   const quickAppModules = useMemo(() => {
     const targetIds = ['bloom', 'aural', 'd2c', 'articles', 'hub'];
@@ -691,7 +733,22 @@ export default function HomeLanding({
                 Hover any portal across the 6 divisions to direct its live 60fps macro, editorial, or BTS cinema reel.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-4 font-space-mono text-[11px]">
+            <div className="flex flex-wrap items-center gap-3 font-space-mono text-[11px]">
+              <button
+                type="button"
+                onClick={() => void handleHydrateAllPageMedia()}
+                disabled={isBatchHydrating}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#f59e0b]/45 bg-[#09090b] text-[#f59e0b] hover:bg-[#f59e0b]/15 font-bold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {isBatchHydrating && batchProgress
+                    ? `HYDRATING ${batchProgress.completed}/${batchProgress.total}...`
+                    : Object.keys(hydratedMediaMap).length > 0
+                    ? `HYDRATE ALL PAGE MEDIA WITH GEMINI AI (${Object.keys(hydratedMediaMap).length} CACHED)`
+                    : 'HYDRATE ALL PAGE MEDIA WITH GEMINI AI'}
+                </span>
+              </button>
               <a
                 href="https://storyboard.handsandhead.com/"
                 target="_blank"
@@ -728,6 +785,8 @@ export default function HomeLanding({
                     groupSections={groupSections}
                     t={t}
                     geminiAvailable={geminiAvailable}
+                    hydratedMediaMap={hydratedMediaMap}
+                    onHydratePortalMedia={handleHydrateSinglePortal}
                     onJumpToSection={handleSectionLinkClick}
                     onSetCursorLabel={onSetCursorLabel}
                   />

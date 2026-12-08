@@ -11,6 +11,10 @@ import arutemikaEditorialImg from '../assets/images/cinema_arutemika_editorial_1
 import rawxSteelMacroImg from '../assets/images/cinema_rawx_steel_macro_1795743038948.jpg';
 import culinaryMacroImg from '../assets/images/cinema_culinary_macro_1795743041147.jpg';
 import textileLoomMacroImg from '../assets/images/cinema_textile_loom_macro_1795743042247.jpg';
+import studioGapToonImg from '../assets/images/studio_gaptoon_3d_1795813763495.jpg';
+import studioGapShotImg from '../assets/images/studio_gapshot_macro_1795813765121.jpg';
+import studioBumBitImg from '../assets/images/studio_bumbit_audio_1795813766787.jpg';
+import studioGapCutImg from '../assets/images/studio_gapcut_nle_1795813767337.jpg';
 import { safeStorage } from '../utils/safeStorage';
 
 export type CinemaRenderMode =
@@ -98,7 +102,7 @@ export const PORTAL_CINEMA_PRESETS: Record<string, PortalCinemaPreset> = {
     shotDirective: 'Behind-the-scenes cinema dolly rig sweep through volumetric key-light studio haze.',
     primaryHex: '#e11d48',
     secondaryHex: '#f59e0b',
-    stillUrl: handFilmPoster,
+    stillUrl: studioGapCutImg,
   },
   aural: {
     portalId: 'aural',
@@ -109,7 +113,7 @@ export const PORTAL_CINEMA_PRESETS: Record<string, PortalCinemaPreset> = {
     shotDirective: 'Dual-harmonic acoustic waveform modulation and spatial studio reverb metering.',
     primaryHex: '#10b981',
     secondaryHex: '#f59e0b',
-    stillUrl: socialTrendsImg,
+    stillUrl: studioBumBitImg,
   },
 
   // MANUFACTURING (7 VERTICALS)
@@ -144,7 +148,7 @@ export const PORTAL_CINEMA_PRESETS: Record<string, PortalCinemaPreset> = {
     shotDirective: 'Vegetable-tanned buffalo hide saddle stitching with warm edge-burnishing sparks.',
     primaryHex: '#f59e0b',
     secondaryHex: '#e11d48',
-    stillUrl: rawxSteelMacroImg,
+    stillUrl: studioGapShotImg,
   },
   jacket: {
     portalId: 'jacket',
@@ -254,13 +258,13 @@ export const PORTAL_CINEMA_PRESETS: Record<string, PortalCinemaPreset> = {
   apps: {
     portalId: 'apps',
     renderMode: 'neural-ui',
-    hudTag: 'APPS CORE // GAPCUT & AI',
-    lensSpec: 'NODE GRAPH ENGINE',
+    hudTag: 'APPS CORE // GAPTOON 3D & AI',
+    lensSpec: '4K STUDIO RENDER ENGINE',
     fpsSpec: '60FPS WEBGL MESH',
     shotDirective: 'Live multi-screen workflow linking GapCut, GapShot, BumBit, and GapToon engines.',
     primaryHex: '#e11d48',
     secondaryHex: '#f59e0b',
-    stillUrl: studioProjectsImg,
+    stillUrl: studioGapToonImg,
   },
   note: {
     portalId: 'note',
@@ -276,13 +280,13 @@ export const PORTAL_CINEMA_PRESETS: Record<string, PortalCinemaPreset> = {
   picseed: {
     portalId: 'picseed',
     renderMode: 'neural-ui',
-    hudTag: 'PICSEED // HOLOGRAPHIC LENS',
-    lensSpec: 'OPTICAL CHROMA BLUR',
+    hudTag: 'PICSEED // GAPSHOT MACRO LENS',
+    lensSpec: '100MM OPTICS ENGINE',
     fpsSpec: '60FPS SHADER PASS',
-    shotDirective: 'Holographic aperture transitions and automated CDN visual frame indexing.',
+    shotDirective: 'Precision macro aperture transitions and automated R2 visual frame indexing.',
     primaryHex: '#e11d48',
     secondaryHex: '#f59e0b',
-    stillUrl: brandAssetsImg,
+    stillUrl: studioGapShotImg,
   },
   hub: {
     portalId: 'hub',
@@ -298,13 +302,13 @@ export const PORTAL_CINEMA_PRESETS: Record<string, PortalCinemaPreset> = {
   deeper: {
     portalId: 'deeper',
     renderMode: 'neural-ui',
-    hudTag: 'DEEPER // NEURAL WAVE',
+    hudTag: 'DEEPER // OPTICS R&D LAB',
     lensSpec: 'R&D TENSOR FIELD',
     fpsSpec: '60FPS WAVE SHADER',
-    shotDirective: 'Experimental frontier neural grid wave synthesis and deep knowledge indexing.',
+    shotDirective: 'Experimental frontier optics grading and deep editorial knowledge indexing.',
     primaryHex: '#e11d48',
     secondaryHex: '#f59e0b',
-    stillUrl: studioProjectsImg,
+    stillUrl: studioGapCutImg,
   },
   hiya: {
     portalId: 'hiya',
@@ -459,8 +463,14 @@ export const HERO_BACKDROP_ASSETS = {
   rawx: rawxSteelMacroImg,
   arutemika: arutemikaEditorialImg,
   b2b: textileLoomMacroImg,
-  apps: studioProjectsImg,
+  apps: studioGapToonImg,
   leather: b2bLeatherImg,
   d2c: d2cVaultImg,
+  gaptoon: studioGapToonImg,
+  gapshot: studioGapShotImg,
+  bumbit: studioBumBitImg,
+  gapcut: studioGapCutImg,
+  storyboard: handFilmPoster,
+  hiya: socialTrendsImg,
 };
 // END OF FILE: src/services/cinemaKeyframeService.ts

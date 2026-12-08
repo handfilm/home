@@ -140,13 +140,13 @@ const B2B_VERTICALS = [
 ] as const;
 
 const AI_WORKFLOW_NODES = [
-  { id: 'studio', label: 'GapCut', sub: 'NLE Speed Cut', x: 0.17, y: 0.34, color: '#e11d48' },
-  { id: 'picseed', label: 'GapShot', sub: 'Frame Seed', x: 0.36, y: 0.22, color: '#f59e0b' },
-  { id: 'aural', label: 'BumBit', sub: 'Beat Sync DSP', x: 0.54, y: 0.36, color: '#10b981' },
-  { id: 'apps', label: 'GapToon', sub: 'Stylized Render', x: 0.72, y: 0.24, color: '#f59e0b' },
-  { id: 'hiya', label: 'Hiya', sub: 'Team Mesh', x: 0.28, y: 0.64, color: '#e11d48' },
-  { id: 'picseed', label: 'PicSeed', sub: 'Image CDN', x: 0.51, y: 0.68, color: '#f59e0b' },
-  { id: 'deeper', label: 'Deeper', sub: 'R&D Core', x: 0.76, y: 0.61, color: '#10b981' },
+  { id: 'studio', label: 'GapCut', sub: 'NLE Speed Cut', backdropUrl: HERO_BACKDROP_ASSETS.gapcut, color: '#e11d48' },
+  { id: 'picseed', label: 'GapShot', sub: 'Macro 316L Studio', backdropUrl: HERO_BACKDROP_ASSETS.gapshot, color: '#f59e0b' },
+  { id: 'aural', label: 'BumBit', sub: 'Beat Sync DSP', backdropUrl: HERO_BACKDROP_ASSETS.bumbit, color: '#10b981' },
+  { id: 'apps', label: 'GapToon', sub: '3D Mode Render', backdropUrl: HERO_BACKDROP_ASSETS.gaptoon, color: '#f59e0b' },
+  { id: 'hiya', label: 'Hiya', sub: 'Team Mesh', backdropUrl: HERO_BACKDROP_ASSETS.hiya, color: '#e11d48' },
+  { id: 'picseed', label: 'PicSeed', sub: 'R2 Image Vault', backdropUrl: HERO_BACKDROP_ASSETS.gapshot, color: '#f59e0b' },
+  { id: 'deeper', label: 'Deeper', sub: 'R&D Optics Core', backdropUrl: HERO_BACKDROP_ASSETS.storyboard, color: '#10b981' },
 ] as const;
 
 function formatTimecode(elapsedSec: number): string {
@@ -316,15 +316,6 @@ export default function HeroCinemaSlider({
     resize();
     window.addEventListener('resize', resize);
 
-    const sparks = Array.from({ length: 42 }, (_, i) => ({
-      x: (i * 0.0238) % 1,
-      y: 0.25 + ((i * 0.173) % 0.55),
-      vx: 0.002 + (i % 5) * 0.0012,
-      vy: -0.001 - (i % 4) * 0.0008,
-      size: 1 + (i % 3) * 0.85,
-      phase: i * 0.41,
-    }));
-
     const drawFrame = (ts: number) => {
       const t = prefersReducedMotion ? 1.5 : ts * 0.001;
       elapsedRef.current = t;
@@ -335,249 +326,29 @@ export default function HeroCinemaSlider({
       }
 
       ctx.clearRect(0, 0, width, height);
-      const slideId = HERO_SLIDES[activeIndex]?.id ?? 'handfilm';
+      const slide = HERO_SLIDES[activeIndex] ?? HERO_SLIDES[0];
 
-      // Speed-ramp velocity curve (120fps slow-mo dip -> crisp whip surge)
-      const speedRamp = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.15), 2.2);
+      // Speed-ramp velocity curve for pure photographic lighting & atmospheric sheen (zero geometric wireframes)
+      const speedRamp = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.1), 2);
 
-      if (slideId === 'handfilm') {
-        // SLIDE 1: BTS Camera Rig Movement + Volumetric Key Lights + Anamorphic Flares
-        const rigX = width * (0.64 + Math.sin(t * 0.65) * 0.09);
-        const rigY = height * (0.44 + Math.cos(t * 0.48) * 0.05);
+      // Volumetric studio key-light bloom
+      const lightX = width * (0.72 + Math.sin(t * 0.42) * 0.08);
+      const lightY = height * (0.28 + Math.cos(t * 0.36) * 0.06);
+      const keyBloom = ctx.createRadialGradient(lightX, lightY, 12, lightX, lightY, Math.max(width, height) * 0.55);
+      keyBloom.addColorStop(0, `${slide.secondaryHex}30`);
+      keyBloom.addColorStop(0.45, `${slide.accentHex}14`);
+      keyBloom.addColorStop(1, 'rgba(9, 9, 11, 0)');
+      ctx.fillStyle = keyBloom;
+      ctx.fillRect(0, 0, width, height);
 
-        // Volumetric key light cone sweeping across studio haze
-        const beamAngle = -0.35 + Math.sin(t * 0.42) * 0.18;
-        ctx.save();
-        ctx.translate(width * 0.86, height * 0.06);
-        ctx.rotate(beamAngle);
-        const coneGrad = ctx.createLinearGradient(0, 0, -width * 0.72, height * 0.85);
-        coneGrad.addColorStop(0, 'rgba(245, 158, 11, 0.30)');
-        coneGrad.addColorStop(0.45, 'rgba(225, 29, 72, 0.14)');
-        coneGrad.addColorStop(1, 'rgba(9, 9, 11, 0)');
-        ctx.fillStyle = coneGrad;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(-width * 0.78, height * 0.62);
-        ctx.lineTo(-width * 0.46, height * 1.05);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-
-        // Anamorphic horizontal crimson/amber lens streak
-        const flareY = rigY - height * 0.04;
-        const flareGrad = ctx.createLinearGradient(0, flareY, width, flareY);
-        flareGrad.addColorStop(0, 'rgba(225, 29, 72, 0)');
-        flareGrad.addColorStop(0.35, 'rgba(225, 29, 72, 0.24)');
-        flareGrad.addColorStop(0.62, 'rgba(245, 158, 11, 0.48)');
-        flareGrad.addColorStop(0.78, 'rgba(225, 29, 72, 0.18)');
-        flareGrad.addColorStop(1, 'rgba(225, 29, 72, 0)');
-        ctx.fillStyle = flareGrad;
-        ctx.fillRect(0, flareY - 1.5, width, 3);
-
-        // Cinema camera rig matte-box + dolly track blueprint overlay on right viewport
-        ctx.save();
-        ctx.strokeStyle = 'rgba(244, 244, 245, 0.24)';
-        ctx.lineWidth = 1.25;
-        // Dolly rail perspective lines
-        ctx.beginPath();
-        ctx.moveTo(width * 0.48, height * 0.86);
-        ctx.lineTo(width * 0.96, height * 0.62);
-        ctx.moveTo(width * 0.56, height * 0.94);
-        ctx.lineTo(width * 1.0, height * 0.70);
-        ctx.stroke();
-
-        // Moving cinema lens ring + anamorphic aperture
-        const lensR = Math.min(width, height) * 0.13;
-        ctx.beginPath();
-        ctx.arc(rigX, rigY, lensR, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(rigX, rigY, lensR * 0.74, t * 0.7, t * 0.7 + Math.PI * 1.35);
-        ctx.strokeStyle = 'rgba(225, 29, 72, 0.78)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Crosshair focus reticle
-        ctx.strokeStyle = 'rgba(244, 244, 245, 0.45)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(rigX - 18, rigY);
-        ctx.lineTo(rigX + 18, rigY);
-        ctx.moveTo(rigX, rigY - 18);
-        ctx.lineTo(rigX, rigY + 18);
-        ctx.stroke();
-        ctx.restore();
-
-        // 2.39:1 Anamorphic film gate brackets
-        const m = 22;
-        ctx.strokeStyle = 'rgba(244, 244, 245, 0.22)';
-        ctx.lineWidth = 1.2;
-        const corner = 20;
-        const corners = [
-          [m, m, 1, 1],
-          [width - m, m, -1, 1],
-          [m, height - m, 1, -1],
-          [width - m, height - m, -1, -1],
-        ];
-        corners.forEach(([cx, cy, dx, dy]) => {
-          ctx.beginPath();
-          ctx.moveTo(cx, cy + dy * corner);
-          ctx.lineTo(cx, cy);
-          ctx.lineTo(cx + dx * corner, cy);
-          ctx.stroke();
-        });
-      } else if (slideId === 'rawx') {
-        // SLIDE 2: Ultra-Macro Whip-Pan Leather Stitching + Brushed 316L Specular Sweep + Molten Sparks
-        const sweepX = ((t * 0.34 * speedRamp) % 1.4 - 0.2) * width;
-        const steelGrad = ctx.createLinearGradient(sweepX - 140, 0, sweepX + 140, height);
-        steelGrad.addColorStop(0, 'rgba(245, 158, 11, 0)');
-        steelGrad.addColorStop(0.5, 'rgba(255, 224, 150, 0.24)');
-        steelGrad.addColorStop(1, 'rgba(225, 29, 72, 0)');
-        ctx.fillStyle = steelGrad;
-        ctx.fillRect(0, 0, width, height);
-
-        // Diagonal saddle-stitch macro rhythm track
-        ctx.save();
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.42)';
-        ctx.lineWidth = 2;
-        const stitchOffset = (t * 44 * speedRamp) % 28;
-        for (let i = -2; i < 24; i++) {
-          const sx = width * 0.46 + i * 24 - stitchOffset;
-          const sy = height * 0.72 - i * 11 + stitchOffset * 0.45;
-          ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.lineTo(sx + 13, sy - 5);
-          ctx.stroke();
-        }
-        ctx.restore();
-
-        // Molten edge-burnishing sparks
-        sparks.forEach((sp) => {
-          const px = ((sp.x + t * sp.vx * (1.2 + speedRamp * 2.5)) % 1) * width;
-          const py = ((sp.y + Math.sin(t * 2 + sp.phase) * 0.08 + 1) % 1) * height;
-          const alpha = 0.25 + 0.65 * Math.abs(Math.sin(t * 3.2 + sp.phase));
-          ctx.fillStyle = sp.phase % 2 > 1 ? `rgba(245, 158, 11, ${alpha})` : `rgba(225, 29, 72, ${alpha})`;
-          ctx.beginPath();
-          ctx.arc(px, py, sp.size, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      } else if (slideId === 'arutemika') {
-        // SLIDE 3: Chiaroscuro Rim-Lit Editorial Portrait & Sculptural Silk/Leather Drape Physics
-        const rimX = width * (0.72 + Math.sin(t * 0.45) * 0.05);
-        const rimY = height * 0.44;
-        const rimGrad = ctx.createRadialGradient(rimX, rimY, 12, rimX, rimY, Math.max(width, height) * 0.48);
-        rimGrad.addColorStop(0, 'rgba(245, 158, 11, 0.34)');
-        rimGrad.addColorStop(0.42, 'rgba(225, 29, 72, 0.14)');
-        rimGrad.addColorStop(1, 'rgba(9, 9, 11, 0)');
-        ctx.fillStyle = rimGrad;
-        ctx.fillRect(0, 0, width, height);
-
-        // Flowing sculptural silk & hip-line contour ribbons
-        ctx.save();
-        for (let layer = 0; layer < 5; layer++) {
-          ctx.beginPath();
-          const baseX = width * (0.58 + layer * 0.065);
-          for (let y = 0; y <= height; y += 16) {
-            const normY = y / height;
-            const curve =
-              Math.sin(normY * 4.2 - t * (0.9 + layer * 0.12)) * (26 + layer * 6) +
-              Math.cos(normY * 2.4 + t * 0.5) * 18;
-            const x = baseX + curve;
-            if (y === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.strokeStyle =
-            layer % 2 === 0
-              ? `rgba(245, 158, 11, ${0.14 + layer * 0.04})`
-              : `rgba(244, 244, 245, ${0.09 + layer * 0.025})`;
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-        }
-        ctx.restore();
-      } else if (slideId === 'b2b') {
-        // SLIDE 4: High-Speed Architectural Warp/Weft Loom & 7-Vertical Laser Telemetry Grid
-        const gridStep = 44;
-        const shift = (t * 36 * speedRamp) % gridStep;
-        ctx.save();
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.14)';
-        ctx.lineWidth = 1;
-        for (let x = -gridStep + shift; x < width + gridStep; x += gridStep) {
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, height);
-          ctx.stroke();
-        }
-        for (let y = 0; y < height; y += gridStep) {
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(width, y);
-          ctx.stroke();
-        }
-
-        // Laser stitch scan bar sweeping horizontally
-        const scanX = ((t * 0.28) % 1) * width;
-        const scanGrad = ctx.createLinearGradient(scanX - 90, 0, scanX + 12, 0);
-        scanGrad.addColorStop(0, 'rgba(225, 29, 72, 0)');
-        scanGrad.addColorStop(0.92, 'rgba(225, 29, 72, 0.34)');
-        scanGrad.addColorStop(1, 'rgba(245, 158, 11, 0.85)');
-        ctx.fillStyle = scanGrad;
-        ctx.fillRect(scanX - 90, 0, 102, height);
-        ctx.restore();
-      } else {
-        // SLIDE 5: 24 Ecosystem Apps Interactive Node Graph (GapCut, GapShot, BumBit, GapToon, Hiya, PicSeed, Deeper)
-        ctx.save();
-        const nodes = AI_WORKFLOW_NODES.map((n) => ({
-          ...n,
-          px: width * (0.42 + n.x * 0.54),
-          py: height * (0.12 + n.y * 0.74),
-        }));
-
-        // Connect adjacent nodes with pulsing signal lines
-        for (let i = 0; i < nodes.length; i++) {
-          const a = nodes[i];
-          const b = nodes[(i + 1) % nodes.length];
-          const c = nodes[(i + 3) % nodes.length];
-          [b, c].forEach((targetNode, edgeIdx) => {
-            ctx.beginPath();
-            ctx.moveTo(a.px, a.py);
-            ctx.lineTo(targetNode.px, targetNode.py);
-            ctx.strokeStyle =
-              i === hoveredAppNode
-                ? 'rgba(245, 158, 11, 0.55)'
-                : 'rgba(244, 244, 245, 0.14)';
-            ctx.lineWidth = i === hoveredAppNode ? 1.8 : 1;
-            ctx.stroke();
-
-            // Traveling signal packet
-            const p = (t * (0.42 + edgeIdx * 0.18) + i * 0.19) % 1;
-            const sx = a.px + (targetNode.px - a.px) * p;
-            const sy = a.py + (targetNode.py - a.py) * p;
-            ctx.fillStyle = a.color;
-            ctx.beginPath();
-            ctx.arc(sx, sy, 2.4, 0, Math.PI * 2);
-            ctx.fill();
-          });
-        }
-
-        // Render glowing rings around each AI app node
-        nodes.forEach((n, idx) => {
-          const isFocus = idx === hoveredAppNode;
-          const pulse = isFocus ? 14 + Math.sin(t * 4) * 3 : 8;
-          ctx.beginPath();
-          ctx.arc(n.px, n.py, pulse, 0, Math.PI * 2);
-          ctx.strokeStyle = isFocus ? n.color : 'rgba(244, 244, 245, 0.28)';
-          ctx.lineWidth = isFocus ? 2 : 1;
-          ctx.stroke();
-
-          ctx.fillStyle = n.color;
-          ctx.beginPath();
-          ctx.arc(n.px, n.py, isFocus ? 4.5 : 3, 0, Math.PI * 2);
-          ctx.fill();
-        });
-        ctx.restore();
-      }
+      // Subtle anamorphic optical sheen sweep across photographic frame
+      const sweepX = (((t * 0.22 * speedRamp) % 1.5) - 0.25) * width;
+      const sheenGrad = ctx.createLinearGradient(sweepX - 160, 0, sweepX + 160, height);
+      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      sheenGrad.addColorStop(0.5, 'rgba(255, 234, 188, 0.12)');
+      sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sheenGrad;
+      ctx.fillRect(0, 0, width, height);
 
       if (!prefersReducedMotion) {
         rafId = requestAnimationFrame(drawFrame);
@@ -590,7 +361,7 @@ export default function HeroCinemaSlider({
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [activeIndex, isActiveTab, hoveredAppNode]);
+  }, [activeIndex, isActiveTab]);
 
   return (
     <section
@@ -612,6 +383,10 @@ export default function HeroCinemaSlider({
       {/* Crossfading Full-Bleed Photographic Cinema Backdrops */}
       {HERO_SLIDES.map((slide, idx) => {
         const isCurrent = idx === activeIndex;
+        const resolvedUrl =
+          slide.id === 'ecosystem'
+            ? AI_WORKFLOW_NODES[hoveredAppNode]?.backdropUrl ?? slide.backdropUrl
+            : slide.backdropUrl;
         return (
           <div
             key={slide.id}
@@ -624,10 +399,11 @@ export default function HeroCinemaSlider({
             }}
           >
             <img
-              src={slide.backdropUrl}
+              key={resolvedUrl}
+              src={resolvedUrl}
               alt={slide.backdropAlt}
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-center opacity-70"
+              className="w-full h-full object-cover object-center opacity-85 transition-opacity duration-500"
             />
           </div>
         );
