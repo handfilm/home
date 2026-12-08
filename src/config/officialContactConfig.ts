@@ -166,13 +166,16 @@ export const OFFICIAL_ECOSYSTEM_BRANDS: readonly OfficialBrandDescriptor[] = [
       'Unified Dhaka JIT dispatch, D2C parcel fulfillment, and B2B export logistics coordination by HANDS & HEAD.',
     contactModule: 'deliver',
   },
+] as const;
+
+export const OFFICIAL_TECH_PARTNER_CLIENTS: readonly OfficialBrandDescriptor[] = [
   {
     id: 'arutemika',
     name: 'Arutemika',
-    url: 'https://arutemika.handsandhead.com/',
-    category: 'High-Fashion Editorial & B2B Wholesale',
+    url: 'https://arutemika.com/',
+    category: 'Independent Real Leather Exporter',
     description:
-      'Corporate wholesale procurement, bespoke leather craft, and direct-from-source Dhaka apparel manufacturing.',
+      'Independent real leather exporter (arutemika.com); HANDS & HEAD collaborates strictly as its technology provider.',
     contactModule: 'b2b',
   },
 ] as const;
@@ -323,7 +326,6 @@ export function buildOfficialOrganizationSchema(): JsonLdNode {
       'https://b2b.handsandhead.com/',
       'https://storyboard.handsandhead.com/',
       'https://d2c.handsandhead.com/',
-      'https://arutemika.handsandhead.com/',
       'https://rawx.handsandhead.com/',
       'https://articles.handsandhead.com/',
       'https://rakib.handsandhead.com/',
@@ -371,14 +373,14 @@ export function buildFallbackSeoShowcaseNodes(): readonly JsonLdNode[] {
     },
     {
       '@type': 'VideoObject',
-      '@id': `${OFFICIAL_SITE_ORIGIN}/#video-arutemika-b2b`,
-      name: 'Arutemika & HANDS & HEAD B2B — 7 Industrial Manufacturing Wings',
+      '@id': `${OFFICIAL_SITE_ORIGIN}/#video-hh-b2b`,
+      name: 'HANDS & HEAD B2B — 7 Industrial Manufacturing Wings',
       description:
-        'Direct-from-source Dhaka export reel across Textile, RMG (120 pcs/style MOQ), Leather, Jacket, Jute, Lingerie, Bracelets, and Deliver fulfillment logistics.',
+        'Direct-from-source Dhaka export reel across Textile, RMG (120 pcs/style MOQ), Full-Grain Leather Bags & SLG, Jacket, Jute, Lingerie, Bracelets, and Deliver fulfillment logistics.',
       thumbnailUrl: `${OFFICIAL_SITE_ORIGIN}/og-image.jpg`,
       uploadDate: '2026-02-01T00:00:00Z',
       contentUrl: 'https://b2b.handsandhead.com/',
-      embedUrl: 'https://arutemika.handsandhead.com/',
+      embedUrl: 'https://b2b.handsandhead.com/',
       publisher: { '@id': `${OFFICIAL_SITE_ORIGIN}/#organization` },
     },
   ];

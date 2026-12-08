@@ -4,6 +4,10 @@ import { GRADES } from '../../data/initialData';
 import { LightboxItem } from '../LightboxModal';
 import { trackEvent } from '../../services/analytics';
 import { buildOfficialWhatsAppUrl } from '../../config/officialContactConfig';
+import rawxSteelMacroImg from '../../assets/images/cinema_rawx_steel_macro_1795743038948.jpg';
+import rawxEditorialImg from '../../assets/images/rawxos_editorial_hero_1788023645113.jpg';
+import b2bLeatherImg from '../../assets/images/arutemika_b2b_leather_1788023629277.jpg';
+import d2cVaultImg from '../../assets/images/d2c_shop_vault_1788023609155.jpg';
 import {
   X,
   Maximize2,
@@ -32,6 +36,13 @@ interface RawxProductDrawerProps {
   onOpenLightbox: (items: LightboxItem[], startIndex: number) => void;
   onCopyDropLink: (dropId: string) => void;
 }
+
+const DRAWER_FALLBACK_IMAGES: readonly string[] = [
+  rawxSteelMacroImg,
+  rawxEditorialImg,
+  b2bLeatherImg,
+  d2cVaultImg,
+];
 
 const SIZE_OPTIONS: Record<RawxSizingType, readonly string[]> = {
   apparel: ['S', 'M', 'L', 'XL'],
@@ -74,6 +85,7 @@ export default function RawxProductDrawer({
   const [selectedSize, setSelectedSize] = useState('M');
   const [quantity, setQuantity] = useState(1);
   const [copiedJustNow, setCopiedJustNow] = useState(false);
+  const [failedUrls, setFailedUrls] = useState<Set<string>>(() => new Set());
 
   const sizingChoices = useMemo(() => {
     if (!dropMeta) return SIZE_OPTIONS.apparel;
@@ -121,8 +133,27 @@ export default function RawxProductDrawer({
     shareUrl,
   });
 
-  const lightboxItems: LightboxItem[] = slides.map((s) => ({
-    url: s.url,
+  const resolveSlideImage = (url: string | undefined, idx: number): string => {
+    const cleaned = url?.trim() ?? '';
+    if (!cleaned || failedUrls.has(cleaned)) {
+      return DRAWER_FALLBACK_IMAGES[Math.abs(idx) % DRAWER_FALLBACK_IMAGES.length] || rawxSteelMacroImg;
+    }
+    return cleaned;
+  };
+
+  const markUrlFailed = (url?: string) => {
+    const cleaned = url?.trim();
+    if (!cleaned) return;
+    setFailedUrls((prev) => {
+      if (prev.has(cleaned)) return prev;
+      const next = new Set(prev);
+      next.add(cleaned);
+      return next;
+    });
+  };
+
+  const lightboxItems: LightboxItem[] = slides.map((s, idx) => ({
+    url: resolveSlideImage(s.url, idx),
     title: s.title || dropMeta.title,
     tag: s.tag || dropMeta.dropCode,
   }));
@@ -230,21 +261,13 @@ export default function RawxProductDrawer({
                 borderColor: 'var(--hh-border)',
               }}
             >
-              {activeSlide?.url ? (
-                <img
-                  src={activeSlide.url}
-                  alt={activeSlide.title || dropMeta.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                />
-              ) : (
-                <div
-                  className="w-full h-full flex items-center justify-center text-xs font-space-mono"
-                  style={{ color: 'var(--hh-muted)' }}
-                >
-                  RAWx Studio Preview Unavailable
-                </div>
-              )}
+              <img
+                src={resolveSlideImage(activeSlide?.url, selectedFrameIdx)}
+                alt={activeSlide?.title || dropMeta.title}
+                referrerPolicy="no-referrer"
+                onError={() => markUrlFailed(activeSlide?.url)}
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+              />
 
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent pointer-events-none" />
 
@@ -304,9 +327,10 @@ export default function RawxProductDrawer({
                     }}
                   >
                     <img
-                      src={slide.url}
+                      src={resolveSlideImage(slide.url, idx)}
                       alt={slide.title || `Frame ${idx + 1}`}
                       referrerPolicy="no-referrer"
+                      onError={() => markUrlFailed(slide.url)}
                       className="w-full h-full object-cover"
                     />
                     <span className="absolute bottom-0.5 right-1 text-[8px] font-space-mono bg-black/75 px-1 rounded text-amber-300 tabular-nums">

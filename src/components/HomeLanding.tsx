@@ -4,15 +4,6 @@ import { PORTAL_CATEGORIES } from '../data/initialData';
 import { Language, TranslationDictionary } from '../i18n/translations';
 import { trackEvent } from '../services/analytics';
 import { useTheme } from '../context/ThemeContext';
-import { checkGeminiHydrationAvailable } from '../services/cinemaKeyframeService';
-import {
-  BatchHydrationProgress,
-  CORE_STUDIO_HYDRATION_ORDER,
-  HydratedMediaRecord,
-  hydrateAllPageMedia,
-  hydrateSlotVisual,
-  loadAllHydratedMediaFromIdb,
-} from '../services/geminiVisualHydrator';
 import { buildOfficialWhatsAppUrl } from '../config/officialContactConfig';
 import HeroCinemaSlider from './HeroCinemaSlider';
 import DynamicPortalCard from './DynamicPortalCard';
@@ -31,7 +22,6 @@ import {
   Smartphone,
   Compass,
   Activity,
-  Sparkles,
 } from 'lucide-react';
 
 interface HomeLandingProps {
@@ -106,10 +96,6 @@ export default function HomeLanding({
   const { isDark } = useTheme();
   const [clockUtc, setClockUtc] = useState<string>(() => new Date().toISOString().slice(11, 19));
   const [expandedPillar, setExpandedPillar] = useState<PillarKey | null>(null);
-  const [geminiAvailable, setGeminiAvailable] = useState<boolean>(false);
-  const [hydratedMediaMap, setHydratedMediaMap] = useState<Record<string, HydratedMediaRecord>>({});
-  const [isBatchHydrating, setIsBatchHydrating] = useState<boolean>(false);
-  const [batchProgress, setBatchProgress] = useState<BatchHydrationProgress | null>(null);
   const [tiltState, setTiltState] = useState<Record<PillarKey, { rx: number; ry: number }>>({
     storyboard: { rx: 0, ry: 0 },
     b2b: { rx: 0, ry: 0 },
@@ -126,46 +112,6 @@ export default function HomeLanding({
     }, 1000);
     return () => clearInterval(interval);
   }, []);
-
-  useEffect(() => {
-    let active = true;
-    void checkGeminiHydrationAvailable().then((avail) => {
-      if (active) setGeminiAvailable(avail);
-    });
-    void loadAllHydratedMediaFromIdb().then((cached) => {
-      if (active && Object.keys(cached).length > 0) {
-        setHydratedMediaMap(cached);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const handleHydrateSinglePortal = async (portalId: string): Promise<void> => {
-    const record = await hydrateSlotVisual(portalId, { forceRefresh: true });
-    setHydratedMediaMap((prev) => ({ ...prev, [record.slotId]: record }));
-  };
-
-  const handleHydrateAllPageMedia = async (): Promise<void> => {
-    if (isBatchHydrating) return;
-    setIsBatchHydrating(true);
-    try {
-      const slotIds = [
-        ...CORE_STUDIO_HYDRATION_ORDER,
-        ...sections.map((s) => s.id),
-      ];
-      const results = await hydrateAllPageMedia(
-        slotIds,
-        (progress) => setBatchProgress(progress),
-        { forceRefresh: true }
-      );
-      setHydratedMediaMap((prev) => ({ ...prev, ...results }));
-      trackEvent('HYDRATE_ALL_PAGE_MEDIA', { count: Object.keys(results).length });
-    } finally {
-      setIsBatchHydrating(false);
-    }
-  };
 
   const quickAppModules = useMemo(() => {
     const targetIds = ['bloom', 'aural', 'd2c', 'articles', 'hub'];
@@ -447,7 +393,6 @@ export default function HomeLanding({
                   <Film className="w-3.5 h-3.5 text-[#e11d48]" />
                   <span>{t.home.pillarCards.storyboardBadge}</span>
                 </span>
-                <span className="font-space-mono text-[10px] text-white/80">storyboard.handsandhead.com</span>
               </div>
 
               <div
@@ -457,12 +402,9 @@ export default function HomeLanding({
                     : 'group-hover:opacity-0 group-hover:translate-y-4'
                 }`}
               >
-                <h3 className="font-bebas text-3xl sm:text-4xl tracking-wide text-white">
+                <h3 className="font-bebas text-3xl sm:text-4xl tracking-wide text-white leading-none">
                   {t.home.pillarCards.storyboardTitle}
                 </h3>
-                <p className="text-xs sm:text-sm text-zinc-300 line-clamp-1 mt-1">
-                  {t.home.pillarCards.storyboardSummary}
-                </p>
               </div>
 
               <div
@@ -536,7 +478,6 @@ export default function HomeLanding({
                   <Factory className="w-3.5 h-3.5 text-[#f59e0b]" />
                   <span>{t.home.pillarCards.b2bBadge}</span>
                 </span>
-                <span className="font-space-mono text-[10px] text-white/80">b2b.handsandhead.com</span>
               </div>
 
               <div
@@ -546,12 +487,9 @@ export default function HomeLanding({
                     : 'group-hover:opacity-0 group-hover:translate-y-4'
                 }`}
               >
-                <h3 className="font-bebas text-3xl sm:text-4xl tracking-wide text-white">
+                <h3 className="font-bebas text-3xl sm:text-4xl tracking-wide text-white leading-none">
                   {t.home.pillarCards.b2bTitle}
                 </h3>
-                <p className="text-xs sm:text-sm text-zinc-300 line-clamp-1 mt-1">
-                  {t.home.pillarCards.b2bSummary}
-                </p>
               </div>
 
               <div
@@ -638,7 +576,6 @@ export default function HomeLanding({
                   <Compass className="w-3.5 h-3.5 text-emerald-400" />
                   <span>{t.home.pillarCards.appsBadge}</span>
                 </span>
-                <span className="font-space-mono text-[10px] text-white/80">apps.handsandhead.com</span>
               </div>
 
               <div
@@ -648,12 +585,9 @@ export default function HomeLanding({
                     : 'group-hover:opacity-0 group-hover:translate-y-4'
                 }`}
               >
-                <h3 className="font-bebas text-3xl sm:text-4xl tracking-wide text-white">
+                <h3 className="font-bebas text-3xl sm:text-4xl tracking-wide text-white leading-none">
                   {t.home.pillarCards.appsTitle}
                 </h3>
-                <p className="text-xs sm:text-sm text-zinc-300 line-clamp-1 mt-1">
-                  {t.home.pillarCards.appsSummary}
-                </p>
               </div>
 
               <div
@@ -734,21 +668,6 @@ export default function HomeLanding({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 font-space-mono text-[11px]">
-              <button
-                type="button"
-                onClick={() => void handleHydrateAllPageMedia()}
-                disabled={isBatchHydrating}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#f59e0b]/45 bg-[#09090b] text-[#f59e0b] hover:bg-[#f59e0b]/15 font-bold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
-              >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                <span>
-                  {isBatchHydrating && batchProgress
-                    ? `HYDRATING ${batchProgress.completed}/${batchProgress.total}...`
-                    : Object.keys(hydratedMediaMap).length > 0
-                    ? `HYDRATE ALL PAGE MEDIA WITH GEMINI AI (${Object.keys(hydratedMediaMap).length} CACHED)`
-                    : 'HYDRATE ALL PAGE MEDIA WITH GEMINI AI'}
-                </span>
-              </button>
               <a
                 href="https://storyboard.handsandhead.com/"
                 target="_blank"
@@ -784,9 +703,6 @@ export default function HomeLanding({
                     categoryLabel={group.label}
                     groupSections={groupSections}
                     t={t}
-                    geminiAvailable={geminiAvailable}
-                    hydratedMediaMap={hydratedMediaMap}
-                    onHydratePortalMedia={handleHydrateSinglePortal}
                     onJumpToSection={handleSectionLinkClick}
                     onSetCursorLabel={onSetCursorLabel}
                   />

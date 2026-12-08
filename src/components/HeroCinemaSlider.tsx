@@ -11,7 +11,6 @@ import {
   Pause,
   Play,
   Sliders,
-  Sparkles,
   Terminal,
   Smartphone,
 } from 'lucide-react';
@@ -32,7 +31,7 @@ export interface HeroCinemaSliderProps {
   onSetCursorLabel: (label: string) => void;
 }
 
-type HeroSlideId = 'handfilm' | 'rawx' | 'arutemika' | 'b2b' | 'ecosystem';
+type HeroSlideId = 'handfilm' | 'rawx' | 'b2b-export' | 'b2b' | 'ecosystem';
 
 interface HeroSlideConfig {
   id: HeroSlideId;
@@ -83,19 +82,19 @@ const HERO_SLIDES: HeroSlideConfig[] = [
     domainLabel: 'rawx.handsandhead.com',
   },
   {
-    id: 'arutemika',
+    id: 'b2b-export',
     indexLabel: '03',
-    kicker: '03 // ARUTEMIKA & HIGH-FASHION EDITORIAL',
-    title: 'ARUTEMIKA COUTURE',
+    kicker: '03 // B2B EXPORT MANUFACTURING',
+    title: 'B2B EXPORT MANUFACTURING',
     subtitle:
-      'Chiaroscuro rim-lit editorial fashion, sculptural curves and hip-line tailoring, flowing silk-and-leather drape physics, and bespoke corporate wholesale.',
-    telemetry: 'LEICA 85MM SUMMILUX • CHIAROSCURO RIM KEY • 48FPS SMOOTH DOLLY RAMP',
-    fpsLabel: 'EDITORIAL // 48FPS',
+      'Direct-from-source Full-Grain Leather Bags, SLG & Heavyweight Knitwear engineered in Dhaka for global export programs with transparent factory-floor execution.',
+    telemetry: 'FULL-GRAIN LEATHER BAGS · SLG · HEAVYWEIGHT KNITWEAR · DHAKA EXPORT',
+    fpsLabel: 'EXPORT // B2B CORE',
     accentHex: '#f59e0b',
     secondaryHex: '#e11d48',
-    backdropUrl: HERO_BACKDROP_ASSETS.arutemika,
-    backdropAlt: 'Arutemika high-fashion chiaroscuro studio editorial silhouette',
-    domainLabel: 'arutemika.handsandhead.com',
+    backdropUrl: HERO_BACKDROP_ASSETS.leather,
+    backdropAlt: 'HANDS & HEAD B2B full-grain leather bags, SLG, and heavyweight knitwear export manufacturing',
+    domainLabel: 'b2b.handsandhead.com',
   },
   {
     id: 'b2b',
@@ -560,17 +559,17 @@ export default function HeroCinemaSlider({
                 </>
               )}
 
-              {activeSlide.id === 'arutemika' && (
+              {activeSlide.id === 'b2b-export' && (
                 <>
                   <a
-                    href="https://arutemika.handsandhead.com/"
+                    href="https://b2b.handsandhead.com/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => trackEvent('HERO_CTA_CLICK', { slide: 'arutemika', action: 'enter_arutemika' })}
+                    onClick={() => trackEvent('HERO_CTA_CLICK', { slide: 'b2b-export', action: 'enter_b2b_export' })}
                     className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#f59e0b] hover:bg-[#fbbf24] text-[#09090b] font-bold transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap shrink-0"
                   >
-                    <Sparkles className="w-4 h-4" />
-                    <span>ENTER ARUTEMIKA</span>
+                    <Factory className="w-4 h-4" />
+                    <span>LAUNCH B2B EXPORT</span>
                     <ArrowUpRight className="w-4 h-4" />
                   </a>
                   <a
@@ -584,10 +583,10 @@ export default function HeroCinemaSlider({
                   </a>
                   <button
                     type="button"
-                    onClick={() => onJumpToSection('arutemika')}
+                    onClick={() => onJumpToSection('leather')}
                     className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-black/50 hover:bg-black/75 border border-white/15 text-zinc-100 font-bold transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <span>INSPECT PORTAL →</span>
+                    <span>LEATHER & SLG →</span>
                   </button>
                 </>
               )}
@@ -725,9 +724,9 @@ export default function HeroCinemaSlider({
                       accent: '#f59e0b',
                     },
                     {
-                      title: 'ARUTEMIKA',
-                      url: 'arutemika.handsandhead.com',
-                      href: 'https://arutemika.handsandhead.com/',
+                      title: 'D2C SHOP',
+                      url: 'd2c.handsandhead.com',
+                      href: 'https://d2c.handsandhead.com/',
                       accent: '#f59e0b',
                     },
                     {
@@ -798,8 +797,8 @@ export default function HeroCinemaSlider({
                         ? 'HANDFILM'
                         : slide.id === 'rawx'
                         ? 'RAWx'
-                        : slide.id === 'arutemika'
-                        ? 'ARUTEMIKA'
+                        : slide.id === 'b2b-export'
+                        ? 'B2B EXPORT'
                         : slide.id === 'b2b'
                         ? 'B2B 7W'
                         : '24 APPS'}

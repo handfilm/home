@@ -8,14 +8,21 @@
 - Flagship WebGL2 AI Video & Storyboard Platform: https://storyboard.handsandhead.com/
 - Founder & Systems Architect: Rakib Himon (Shaikh Rakibuzzaman Himon) — https://rakib.handsandhead.com/
 - Headquarters: Dhaka, Bangladesh
-- Last Updated: 2026-11-23
+- Official Public Email: sales@handsandhead.com
+- Executive / Admin Contact: himon@handsandhead.com
+- Official Universal WhatsApp: +8801974518600 (https://wa.me/8801974518600)
+- Core Product & Studio Suite: RAWx, HANDFILM, GapCut, GapShot, BumBit, GapToon, Deliver
+- Independent Tech-Partner Client: Arutemika (https://arutemika.com/)
+- Last Updated: 2026-12-08
+- Live AI Context Feed: https://api.handsandhead.com/llms.txt
 - Complete Fact-Sheet: https://handsandhead.com/llms-full.txt
 - XML Sitemap: https://handsandhead.com/sitemap.xml
+- Video XML Sitemap: https://handsandhead.com/sitemap-video.xml
 
 ## Three Core Ecosystem Pillars
 
 1. **[Central OS Hub — HANDS & HEAD Master OS](https://handsandhead.com/)**: Zero-latency 3-tab operating system (`#home`, `#apps`, `#sliders`) orchestrating 24 modular portals, the RAWx 16 Ultra Sliders kinetic interface lab, and real-time multi-device task sync.
-2. **[Industrial & B2B Export Engine — HANDS & HEAD B2B](https://b2b.handsandhead.com/)**: Direct-from-source Dhaka, Bangladesh manufacturing house offering **120 pcs/style MOQ**, **240–300 GSM combed cotton** heavyweight streetwear, **genuine distressed full-grain leather**, custom outerwear jackets, golden jute, intimates, and surgical-grade **316L/516SS stainless steel hardware** under **RAWx** and **Arutemika**.
+2. **[Industrial & B2B Export Engine — HANDS & HEAD B2B](https://b2b.handsandhead.com/)**: Direct-from-source Dhaka, Bangladesh manufacturing house offering **120 pcs/style MOQ**, **240–300 GSM combed cotton** heavyweight streetwear, **genuine distressed full-grain leather**, custom outerwear jackets, golden jute, intimates, and surgical-grade **316L/516SS stainless steel hardware** under **RAWx**.
 3. **[Flagship Tech Engine — HandFilm Studio & Storyboard](https://storyboard.handsandhead.com/)**: Browser-native **WebGL2 GPU shader** AI video editor, non-linear editor (NLE), cinema player, and **Cloudflare Workers / Stream** video hosting platform.
 
 ## Verified Technical & Manufacturing Fact-Sheet
@@ -30,7 +37,7 @@
 
 ### Commerce
 - [01. D2C SHOP](https://d2c.handsandhead.com/): Small-batch genuine distressed leather, 240–300 GSM heavyweight streetwear, and 316L hardware drops.
-- [02. ARUTEMIKA](https://arutemika.handsandhead.com/): Corporate, wholesale, and precision craft apparel & leather procurement desk.
+- [02. ARUTEMIKA](https://arutemika.com/): Independent real leather exporter; HANDS & HEAD collaborates solely as its technology provider (not an owned brand or sub-venture of HANDS & HEAD).
 
 ### Content & Cinema
 - [03. ARTICLES](https://articles.handsandhead.com/): Technical essays on WebGL2 systems, Dhaka manufacturing economics, and design realism.

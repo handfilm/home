@@ -31,6 +31,13 @@ import {
   OFFICIAL_WHATSAPP_DISPLAY,
   buildOfficialWhatsAppUrl,
 } from '../config/officialContactConfig';
+import rawxEditorialImg from '../assets/images/rawxos_editorial_hero_1788023645113.jpg';
+import rawxSteelMacroImg from '../assets/images/cinema_rawx_steel_macro_1795743038948.jpg';
+import b2bLeatherImg from '../assets/images/arutemika_b2b_leather_1788023629277.jpg';
+import d2cVaultImg from '../assets/images/d2c_shop_vault_1788023609155.jpg';
+import textileLoomMacroImg from '../assets/images/cinema_textile_loom_macro_1795743042247.jpg';
+import studioGapShotImg from '../assets/images/studio_gapshot_macro_1795813765121.jpg';
+import handFilmPoster from '../assets/images/hand_film_cinematic_poster_1788025510409.jpg';
 import { Language, TRANSLATIONS, TranslationDictionary } from '../i18n/translations';
 import {
   Play,
@@ -50,6 +57,25 @@ import {
   Tv,
   ChevronDown,
 } from 'lucide-react';
+
+const RAWX_LOCAL_FALLBACKS: readonly string[] = [
+  rawxEditorialImg,
+  rawxSteelMacroImg,
+  b2bLeatherImg,
+  d2cVaultImg,
+  studioGapShotImg,
+  textileLoomMacroImg,
+  handFilmPoster,
+];
+
+function pickRawxFallback(seed: string | number): string {
+  const str = String(seed);
+  let hash = 0;
+  for (let i = 0; i < str.length; i += 1) {
+    hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+  }
+  return RAWX_LOCAL_FALLBACKS[hash % RAWX_LOCAL_FALLBACKS.length] || rawxEditorialImg;
+}
 
 interface RawxShowcaseProps {
   onOpenLightbox: (items: LightboxItem[], startIndex: number) => void;
@@ -332,6 +358,83 @@ export default function RawxShowcase({
 
   // Dynamic Sliders Media State with localStorage persistence
   const [slidersData, setSlidersData] = useState<AllSlidersData>(() => getStoredSlidersData());
+  const [failedMediaUrls, setFailedMediaUrls] = useState<Set<string>>(() => new Set());
+
+  // Probe external cdn.shopify.com / remote slide URLs and fall back to verified local .jpg assets if blocked or broken
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof Image === 'undefined') return;
+    const candidateUrls = new Set<string>();
+    const addUrl = (u?: string) => {
+      if (u && /^https?:\/\//i.test(u.trim())) {
+        candidateUrls.add(u.trim());
+      }
+    };
+    slidersData.s1.forEach((s) => addUrl(s.url));
+    slidersData.s2a.forEach((s) => addUrl(s.url));
+    slidersData.s2b.forEach((s) => addUrl(s.url));
+    slidersData.s2c.forEach((s) => addUrl(s.url));
+    slidersData.s2d.forEach((s) => addUrl(s.url));
+    slidersData.s3.forEach((s) => addUrl(s.url));
+    slidersData.s4a.forEach((s) => addUrl(s.url));
+    slidersData.s4b.forEach((s) => addUrl(s.url));
+    slidersData.s5a.forEach((s) => addUrl(s.url));
+    slidersData.s5b.forEach((s) => addUrl(s.url));
+    slidersData.s5c.forEach((s) => addUrl(s.url));
+    slidersData.s6.forEach((s) => addUrl(s.url));
+    slidersData.s7a.forEach((s) => addUrl(s.url));
+    slidersData.s7b.forEach((s) => addUrl(s.url));
+    slidersData.s7c.forEach((s) => addUrl(s.url));
+    slidersData.s7d.forEach((s) => addUrl(s.url));
+    slidersData.s8a.forEach((s) => addUrl(s.url));
+    slidersData.s8b.forEach((s) => addUrl(s.url));
+    slidersData.s9.forEach((s) => addUrl(s.url));
+    slidersData.s10.forEach((s) => addUrl(s.url));
+    addUrl(slidersData.s11.beforeUrl);
+    addUrl(slidersData.s11.afterUrl);
+    slidersData.s12.forEach((s) => addUrl(s.url));
+    slidersData.sA.forEach((s) => addUrl(s.url));
+    slidersData.sB.cells.forEach((c) => c.sets.forEach((u) => addUrl(u)));
+    slidersData.sC.forEach((s) => addUrl(s.url));
+    slidersData.sD.left.forEach((s) => addUrl(s.url));
+    slidersData.sD.right.forEach((s) => addUrl(s.url));
+    slidersData.sE.forEach((s) => addUrl(s.url));
+    slidersData.sF.forEach((s) => addUrl(s.url));
+    (slidersData.sG || []).forEach((s) => addUrl(s.url));
+
+    let cancelled = false;
+    const loaders: HTMLImageElement[] = [];
+
+    candidateUrls.forEach((url) => {
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => {
+        if (cancelled) return;
+        setFailedMediaUrls((prev) => {
+          if (prev.has(url)) return prev;
+          const next = new Set(prev);
+          next.add(url);
+          return next;
+        });
+      };
+      img.src = url;
+      loaders.push(img);
+    });
+
+    return () => {
+      cancelled = true;
+      loaders.forEach((img) => {
+        img.onerror = null;
+      });
+    };
+  }, [slidersData]);
+
+  const resolveMediaUrl = (url: string | undefined, fallbackSeed: string | number): string => {
+    const cleaned = url?.trim() ?? '';
+    if (!cleaned || failedMediaUrls.has(cleaned)) {
+      return pickRawxFallback(fallbackSeed);
+    }
+    return cleaned;
+  };
 
   // Dynamic Photo Manager Modal State
   const [isPhotoManagerOpen, setIsPhotoManagerOpen] = useState(false);
@@ -798,14 +901,14 @@ export default function RawxShowcase({
   // Convert all current dynamic slides for lightbox catalogue
   const allCurrentLightboxItems: LightboxItem[] = useMemo(() => {
     const list: LightboxItem[] = [];
-    slidersData.s1.forEach((s) => list.push({ url: s.url, title: s.title, tag: s.tag }));
-    slidersData.s3.forEach((s) => list.push({ url: s.url, title: s.title, tag: s.tag }));
-    slidersData.sA.forEach((s) => list.push({ url: s.url, title: s.title, tag: s.tag }));
-    slidersData.sC.forEach((s) => list.push({ url: s.url, title: s.title, tag: s.tag }));
-    slidersData.sF.forEach((s) => list.push({ url: s.url, title: s.title, tag: s.tag }));
-    (slidersData.sG || []).forEach((s) => list.push({ url: s.url, title: s.title, tag: s.tag }));
+    slidersData.s1.forEach((s, i) => list.push({ url: resolveMediaUrl(s.url, `lb-s1-${i}`), title: s.title, tag: s.tag }));
+    slidersData.s3.forEach((s, i) => list.push({ url: resolveMediaUrl(s.url, `lb-s3-${i}`), title: s.title, tag: s.tag }));
+    slidersData.sA.forEach((s, i) => list.push({ url: resolveMediaUrl(s.url, `lb-sA-${i}`), title: s.title, tag: s.tag }));
+    slidersData.sC.forEach((s, i) => list.push({ url: resolveMediaUrl(s.url, `lb-sC-${i}`), title: s.title, tag: s.tag }));
+    slidersData.sF.forEach((s, i) => list.push({ url: resolveMediaUrl(s.url, `lb-sF-${i}`), title: s.title, tag: s.tag }));
+    (slidersData.sG || []).forEach((s, i) => list.push({ url: resolveMediaUrl(s.url, `lb-sG-${i}`), title: s.title, tag: s.tag }));
     return list;
-  }, [slidersData]);
+  }, [slidersData, failedMediaUrls]);
 
   const savedDropList = useMemo(() => {
     return RAWX_DROP_ORDER.filter((key) => savedDropIds.includes(mergedDrops[key].dropId)).map(
@@ -815,7 +918,13 @@ export default function RawxShowcase({
 
   const sGSlides = slidersData.sG || [];
   const activeDrawerMeta = drawerDropKey ? mergedDrops[drawerDropKey] : null;
-  const activeDrawerSlides = drawerDropKey ? getSlidesForDropKey(slidersData, drawerDropKey) : [];
+  const activeDrawerSlides = useMemo(() => {
+    if (!drawerDropKey) return [];
+    return getSlidesForDropKey(slidersData, drawerDropKey).map((slide, idx) => ({
+      ...slide,
+      url: resolveMediaUrl(slide.url, `${drawerDropKey}-drawer-${idx}`),
+    }));
+  }, [drawerDropKey, slidersData, failedMediaUrls]);
 
   return (
     <div
@@ -1208,7 +1317,7 @@ export default function RawxShowcase({
                   key={idx}
                   onClick={() => handleInspectDrop('s1', idx)}
                   className="flex-shrink-0 w-full h-full relative bg-cover bg-center cursor-pointer group/slide"
-                  style={{ backgroundImage: `url('${slide.url}')` }}
+                  style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s1-${idx}`)}')` }}
                 >
                   <div className="rx-grad-b" />
                   <div className="rx-vignette" />
@@ -1295,7 +1404,7 @@ export default function RawxShowcase({
                       ? 'opacity-100 ring-2 ring-[#f59e0b] ring-offset-1 ring-offset-[#0a0a0a]'
                       : 'opacity-50 hover:opacity-90'
                   }`}
-                  style={{ backgroundImage: `url('${slide.url}')` }}
+                  style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s1-thumb-${idx}`)}')` }}
                 >
                   <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/75 font-space-mono text-[8.5px] font-bold text-amber-300 tabular-nums">
                     S01·{String(idx + 1).padStart(2, '0')}
@@ -1330,7 +1439,7 @@ export default function RawxShowcase({
                       ? 'opacity-100 ring-2 ring-[#f59e0b] ring-offset-1 ring-offset-[#0a0a0a]'
                       : 'opacity-55 hover:opacity-95'
                   }`}
-                  style={{ backgroundImage: `url('${thumbUrl}')` }}
+                  style={{ backgroundImage: `url('${resolveMediaUrl(thumbUrl, `filmstrip-${dropKey}`)}')` }}
                 >
                   <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
                   <span className="absolute bottom-1 left-1 px-1 py-0.5 rounded bg-black/75 font-space-mono text-[8.5px] font-bold text-white tabular-nums">
@@ -1374,7 +1483,7 @@ export default function RawxShowcase({
                     key={i}
                     onClick={() => handleInspectDrop('s2a', i)}
                     className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                    style={{ backgroundImage: `url('${slide.url}')` }}
+                    style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s2a-${i}`)}')` }}
                   >
                     <div className="rx-grad-b" />
                     <div className="absolute bottom-4 left-4 z-10">
@@ -1413,7 +1522,7 @@ export default function RawxShowcase({
                     key={i}
                     onClick={() => handleInspectDrop('s2a', slidersData.s2a.length + i)}
                     className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                    style={{ backgroundImage: `url('${slide.url}')` }}
+                    style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s2b-${i}`)}')` }}
                   >
                     <div className="rx-grad-b" />
                     <div className="absolute bottom-4 left-4 z-10">
@@ -1454,7 +1563,7 @@ export default function RawxShowcase({
                       handleInspectDrop('s2a', slidersData.s2a.length + slidersData.s2b.length + i)
                     }
                     className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                    style={{ backgroundImage: `url('${slide.url}')` }}
+                    style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s2c-${i}`)}')` }}
                   >
                     <div className="rx-grad-b" />
                     <div className="absolute bottom-4 left-4 z-10">
@@ -1498,7 +1607,7 @@ export default function RawxShowcase({
                       )
                     }
                     className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                    style={{ backgroundImage: `url('${slide.url}')` }}
+                    style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s2d-${i}`)}')` }}
                   >
                     <div className="rx-grad-b" />
                     <div className="absolute bottom-4 left-4 z-10">
@@ -1558,7 +1667,7 @@ export default function RawxShowcase({
                   key={idx}
                   onClick={() => handleInspectDrop('s3', idx)}
                   className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                  style={{ backgroundImage: `url('${slide.url}')` }}
+                  style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s3-${idx}`)}')` }}
                 >
                   <div className="rx-grad-l" />
                   <div className="rx-scanlines" />
@@ -1621,7 +1730,7 @@ export default function RawxShowcase({
                     key={i}
                     onClick={() => handleInspectDrop('s4a', i)}
                     className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                    style={{ backgroundImage: `url('${slide.url}')` }}
+                    style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s4a-${i}`)}')` }}
                   >
                     <div className="rx-grad-b" />
                     <div className="absolute bottom-6 left-6 z-10">
@@ -1665,7 +1774,7 @@ export default function RawxShowcase({
                     key={i}
                     onClick={() => handleInspectDrop('s4a', slidersData.s4a.length + i)}
                     className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                    style={{ backgroundImage: `url('${slide.url}')` }}
+                    style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s4b-${i}`)}')` }}
                   >
                     <div className="rx-grad-b" />
                     <div className="absolute bottom-4 left-4 z-10">
@@ -1727,7 +1836,7 @@ export default function RawxShowcase({
                     key={i}
                     onClick={() => handleInspectDrop('s5a', i)}
                     className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                    style={{ backgroundImage: `url('${slide.url}')` }}
+                    style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s5a-${i}`)}')` }}
                   >
                     <div className="rx-grad-b" />
                     <div className="absolute bottom-6 left-6 z-10">
@@ -1766,7 +1875,7 @@ export default function RawxShowcase({
                     key={i}
                     onClick={() => handleInspectDrop('s5a', slidersData.s5a.length + i)}
                     className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                    style={{ backgroundImage: `url('${slide.url}')` }}
+                    style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s5b-${i}`)}')` }}
                   >
                     <div className="rx-grad-b" />
                     <div className="absolute bottom-6 left-6 z-10">
@@ -1807,7 +1916,7 @@ export default function RawxShowcase({
                       handleInspectDrop('s5a', slidersData.s5a.length + slidersData.s5b.length + i)
                     }
                     className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                    style={{ backgroundImage: `url('${slide.url}')` }}
+                    style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s5c-${i}`)}')` }}
                   >
                     <div className="rx-grad-b" />
                     <div className="absolute bottom-6 left-6 z-10">
@@ -1865,7 +1974,7 @@ export default function RawxShowcase({
                 className={`absolute inset-0 bg-cover bg-center transition-opacity duration-1000 cursor-pointer ${
                   idx === s6Idx ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
                 }`}
-                style={{ backgroundImage: `url('${slide.url}')` }}
+                style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s6-${idx}`)}')` }}
               />
             ))}
 
@@ -1932,7 +2041,7 @@ export default function RawxShowcase({
                       key={sIdx}
                       onClick={() => handleInspectDrop('s7a', col.offset + sIdx)}
                       className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                      style={{ backgroundImage: `url('${slide.url}')` }}
+                      style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s7-${cIdx}-${sIdx}`)}')` }}
                     >
                       <div className="rx-grad-b" />
                       <div className="absolute bottom-3 left-3 z-10">
@@ -1995,7 +2104,7 @@ export default function RawxShowcase({
                     key={i}
                     onClick={() => handleInspectDrop('s8a', i)}
                     className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                    style={{ backgroundImage: `url('${slide.url}')` }}
+                    style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s8a-${i}`)}')` }}
                   >
                     <div className="rx-grad-b" />
                     <div className="absolute bottom-6 left-6 z-10">
@@ -2034,7 +2143,7 @@ export default function RawxShowcase({
                     key={i}
                     onClick={() => handleInspectDrop('s8a', slidersData.s8a.length + i)}
                     className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                    style={{ backgroundImage: `url('${slide.url}')` }}
+                    style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s8b-${i}`)}')` }}
                   >
                     <div className="rx-grad-b" />
                     <div className="absolute bottom-6 left-6 z-10">
@@ -2094,7 +2203,7 @@ export default function RawxShowcase({
                   key={i}
                   onClick={() => handleInspectDrop('s9', i)}
                   className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                  style={{ backgroundImage: `url('${slide.url}')` }}
+                  style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s9-${i}`)}')` }}
                 >
                   <div className="rx-grad-b" />
                   <div className="rx-vignette" />
@@ -2170,7 +2279,7 @@ export default function RawxShowcase({
                   key={i}
                   onClick={() => handleInspectDrop('s10', i)}
                   className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                  style={{ backgroundImage: `url('${slide.url}')` }}
+                  style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s10-${i}`)}')` }}
                 >
                   <div className="rx-grad-b" />
                 </div>
@@ -2254,13 +2363,13 @@ export default function RawxShowcase({
           >
             <div
               className="absolute inset-0 bg-cover bg-center"
-              style={{ backgroundImage: `url('${slidersData.s11.beforeUrl}')` }}
+              style={{ backgroundImage: `url('${resolveMediaUrl(slidersData.s11.beforeUrl, 's11-before')}')` }}
             />
 
             <div
               className="absolute inset-0 bg-cover bg-center transition-all duration-300"
               style={{
-                backgroundImage: `url('${slidersData.s11.afterUrl}')`,
+                backgroundImage: `url('${resolveMediaUrl(slidersData.s11.afterUrl, 's11-after')}')`,
                 filter: BA_FILTERS[baFilterIndex].filter,
                 clipPath: `inset(0 ${100 - baPosition}% 0 0)`,
               }}
@@ -2320,7 +2429,7 @@ export default function RawxShowcase({
                   key={i}
                   onClick={() => handleInspectDrop('s12', i)}
                   className="flex-shrink-0 w-full h-full relative overflow-hidden bg-cover bg-center cursor-pointer"
-                  style={{ backgroundImage: `url('${slide.url}')` }}
+                  style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `s12-${i}`)}')` }}
                 >
                   {slide.videoUrl ? (
                     <video
@@ -2328,7 +2437,7 @@ export default function RawxShowcase({
                         videoRefs.current[i] = el;
                       }}
                       src={slide.videoUrl}
-                      poster={slide.url}
+                      poster={resolveMediaUrl(slide.url, `s12-${i}`)}
                       autoPlay
                       muted
                       loop
@@ -2396,7 +2505,7 @@ export default function RawxShowcase({
                 className={`absolute inset-0 bg-cover bg-center cursor-pointer transition-opacity duration-500 ${
                   idx === zbIdx ? 'zb-enter opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
                 }`}
-                style={{ backgroundImage: `url('${slide.url}')` }}
+                style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `sA-${idx}`)}')` }}
               />
             ))}
 
@@ -2473,7 +2582,7 @@ export default function RawxShowcase({
                       staggerRevealed ? 'scale-100 opacity-100' : 'scale-110 opacity-0'
                     }`}
                     style={{
-                      backgroundImage: `url('${cell.sets[staggerSetIdx] || cell.sets[0]}')`,
+                      backgroundImage: `url('${resolveMediaUrl(cell.sets[staggerSetIdx] || cell.sets[0], `sB-${i}-${staggerSetIdx}`)}')`,
                       transitionDelay: `${i * 90}ms`,
                     }}
                   />
@@ -2520,7 +2629,7 @@ export default function RawxShowcase({
                   key={i}
                   onClick={() => handleInspectDrop('sC', i)}
                   className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                  style={{ backgroundImage: `url('${slide.url}')` }}
+                  style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `sC-${i}`)}')` }}
                 >
                   <div className="rx-grad-b" />
                   <div className="rx-scanlines" />
@@ -2605,7 +2714,7 @@ export default function RawxShowcase({
                       key={i}
                       onClick={() => handleInspectDrop('sD', i)}
                       className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                      style={{ backgroundImage: `url('${slide.url}')` }}
+                      style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `sD-l-${i}`)}')` }}
                     >
                       <div className="rx-grad-b" />
                       <div className="absolute bottom-4 left-4 z-10">
@@ -2651,7 +2760,7 @@ export default function RawxShowcase({
                       key={i}
                       onClick={() => handleInspectDrop('sD', slidersData.sD.left.length + i)}
                       className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                      style={{ backgroundImage: `url('${slide.url}')` }}
+                      style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `sD-r-${i}`)}')` }}
                     >
                       <div className="rx-grad-b" />
                       <div className="absolute bottom-4 left-4 z-10">
@@ -2722,7 +2831,7 @@ export default function RawxShowcase({
                   className={`flex-shrink-0 h-full bg-cover bg-center relative transition-all duration-300 cursor-pointer ${
                     focusedInertiaIndex === idx ? 'w-[36%] brightness-100 ring-2 ring-[#c8b89a]' : 'w-[18%] brightness-60'
                   }`}
-                  style={{ backgroundImage: `url('${frame.url}')` }}
+                  style={{ backgroundImage: `url('${resolveMediaUrl(frame.url, `sE-${idx}`)}')` }}
                 >
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex items-end p-3">
                     <span className="text-[8px] tracking-widest text-[#c8b89a] uppercase font-bold truncate">
@@ -2773,7 +2882,7 @@ export default function RawxShowcase({
                 className={`absolute inset-0 bg-cover bg-center cursor-pointer ${
                   idx === wipeIdx ? `z-10 ${wipeDir}` : 'opacity-0 z-0 pointer-events-none'
                 }`}
-                style={{ backgroundImage: `url('${slide.url}')` }}
+                style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `sF-${idx}`)}')` }}
               />
             ))}
 
@@ -2849,7 +2958,7 @@ export default function RawxShowcase({
                   key={slide.id || idx}
                   onClick={() => handleInspectDrop('sG', idx)}
                   className="flex-shrink-0 w-full h-full bg-cover bg-center relative cursor-pointer"
-                  style={{ backgroundImage: `url('${slide.url}')` }}
+                  style={{ backgroundImage: `url('${resolveMediaUrl(slide.url, `sG-${idx}`)}')` }}
                 >
                   <div className="rx-grad-b" />
                   <div className="rx-vignette" />

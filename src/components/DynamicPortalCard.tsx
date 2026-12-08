@@ -1,28 +1,18 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { ArrowUpRight, Sparkles } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { SectionItem } from '../types';
 import { TranslationDictionary } from '../i18n/translations';
 import {
   CinemaRenderMode,
-  HydratedKeyframeDirective,
   getPortalCinemaPreset,
-  loadCachedKeyframes,
-  hydratePortalKeyframe,
 } from '../services/cinemaKeyframeService';
-import {
-  HydratedMediaRecord,
-  getStudioVisualSlot,
-  hydrateSlotVisual,
-} from '../services/geminiVisualHydrator';
+import { getStudioVisualSlot } from '../services/geminiVisualHydrator';
 
 export interface DynamicPortalCardProps {
   categoryKey: string;
   categoryLabel: string;
   groupSections: SectionItem[];
   t: TranslationDictionary;
-  geminiAvailable: boolean;
-  hydratedMediaMap?: Record<string, HydratedMediaRecord>;
-  onHydratePortalMedia?: (portalId: string) => Promise<void>;
   onJumpToSection: (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => void;
   onSetCursorLabel: (label: string) => void;
 }
@@ -38,7 +28,6 @@ function drawPortalCinemaCanvas(
 ): void {
   ctx.clearRect(0, 0, width, height);
 
-  // Pure photographic volumetric rim-light & optical sheen pass (zero geometric wireframes)
   const drift = Math.sin(t * 0.55);
   const ramp = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.15), 2);
 
@@ -52,7 +41,6 @@ function drawPortalCinemaCanvas(
   ctx.fillStyle = rimGrad;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle diagonal optical specular sweep across photographic surface
   const sweepX = (((t * 0.18 * ramp) % 1.6) - 0.3) * width;
   const sheen = ctx.createLinearGradient(sweepX - 90, 0, sweepX + 90, height);
   sheen.addColorStop(0, 'rgba(255,255,255,0)');
@@ -67,20 +55,13 @@ export default function DynamicPortalCard({
   categoryLabel,
   groupSections,
   t,
-  geminiAvailable,
-  hydratedMediaMap,
-  onHydratePortalMedia,
   onJumpToSection,
   onSetCursorLabel,
 }: DynamicPortalCardProps) {
   const defaultPortalId = groupSections[0]?.id ?? 'studio';
   const [activePortalId, setActivePortalId] = useState<string>(defaultPortalId);
+  const [isExpanded, setIsExpanded] = useState<boolean>(false);
   const [isVisible, setIsVisible] = useState<boolean>(true);
-  const [hydratedMap, setHydratedMap] = useState<Record<string, HydratedKeyframeDirective>>(() =>
-    loadCachedKeyframes()
-  );
-  const [localMediaMap, setLocalMediaMap] = useState<Record<string, HydratedMediaRecord>>({});
-  const [isHydrating, setIsHydrating] = useState<boolean>(false);
 
   const cardRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -100,22 +81,12 @@ export default function DynamicPortalCard({
     [activeSection?.id, defaultPortalId]
   );
 
-  const activeMediaRecord = activeSection
-    ? hydratedMediaMap?.[activeSection.id.toLowerCase()] ?? localMediaMap[activeSection.id.toLowerCase()]
-    : undefined;
+  const activeImageUrl = activeSlotSpec.defaultImageUrl ?? basePreset.stillUrl;
+  const activeLocalized = activeSection ? t.sections[activeSection.id] : undefined;
+  const activeTitle = activeLocalized?.title || activeSection?.title || categoryLabel;
+  const activeDesc = activeLocalized?.desc || activeSection?.desc || basePreset.shotDirective;
+  const countBadge = `${categoryLabel} · ${String(groupSections.length).padStart(2, '0')}`;
 
-  const activeImageUrl =
-    activeMediaRecord?.imageUrl ?? activeSlotSpec.defaultImageUrl ?? basePreset.stillUrl;
-
-  const activeHydrated = activeSection ? hydratedMap[activeSection.id] : undefined;
-
-  const effectiveHudTag = activeHydrated?.hudTag ?? basePreset.hudTag;
-  const effectiveLensSpec = activeHydrated?.lensSpec ?? basePreset.lensSpec;
-  const effectiveDirective = activeHydrated?.shotDirective ?? basePreset.shotDirective;
-  const effectivePrimaryHex = activeHydrated?.primaryHex ?? basePreset.primaryHex;
-  const effectiveSecondaryHex = activeHydrated?.secondaryHex ?? basePreset.secondaryHex;
-
-  // Pause off-screen canvases for peak 60fps mobile & desktop efficiency
   useEffect(() => {
     const el = cardRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
@@ -130,43 +101,6 @@ export default function DynamicPortalCard({
     return () => observer.disconnect();
   }, []);
 
-  // Optional silent Gemini AI Keyframe hydration when server/env key is present
-  useEffect(() => {
-    if (!geminiAvailable || !activeSection || activeHydrated) return;
-    let cancelled = false;
-    void hydratePortalKeyframe(activeSection.id, categoryLabel, activeSection.title).then((res) => {
-      if (!cancelled && res) {
-        setHydratedMap((prev) => ({ ...prev, [res.portalId]: res }));
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [geminiAvailable, activeSection, activeHydrated, categoryLabel]);
-
-  // 1-Click Hydrate AI Media (IndexedDB + Server Gemini + Cloudflare R2 + 4K Editorial Default)
-  const handleManualHydrate = async () => {
-    if (!activeSection || isHydrating) return;
-    setIsHydrating(true);
-    try {
-      if (onHydratePortalMedia) {
-        await onHydratePortalMedia(activeSection.id);
-      } else {
-        const record = await hydrateSlotVisual(activeSection.id, { forceRefresh: true });
-        setLocalMediaMap((prev) => ({ ...prev, [record.slotId]: record }));
-      }
-      if (geminiAvailable) {
-        const res = await hydratePortalKeyframe(activeSection.id, categoryLabel, activeSection.title);
-        if (res) {
-          setHydratedMap((prev) => ({ ...prev, [res.portalId]: res }));
-        }
-      }
-    } finally {
-      setIsHydrating(false);
-    }
-  };
-
-  // Live 60FPS HTML5 Canvas Loop
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !isVisible) return;
@@ -203,8 +137,8 @@ export default function DynamicPortalCard({
         height,
         elapsed,
         basePreset.renderMode,
-        effectivePrimaryHex,
-        effectiveSecondaryHex
+        basePreset.primaryHex,
+        basePreset.secondaryHex
       );
       if (!prefersReducedMotion) {
         rafId = requestAnimationFrame(loop);
@@ -216,100 +150,120 @@ export default function DynamicPortalCard({
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [isVisible, basePreset.renderMode, effectivePrimaryHex, effectiveSecondaryHex]);
+  }, [isVisible, basePreset.renderMode, basePreset.primaryHex, basePreset.secondaryHex]);
 
   return (
-    <div
+    <article
       ref={cardRef}
       data-category-card={categoryKey}
-      className="rounded-2xl border overflow-hidden flex flex-col justify-between h-full hh-theme-transition group/card"
+      onClick={() => setIsExpanded((prev) => !prev)}
+      onMouseEnter={() => onSetCursorLabel(`${categoryLabel} ↗`)}
+      onMouseLeave={() => setIsExpanded(false)}
+      aria-expanded={isExpanded}
+      className="group/card relative aspect-[4/3] min-h-[340px] w-full rounded-2xl overflow-hidden border bg-[#0a0a0a] cursor-pointer hh-theme-transition"
       style={{
-        backgroundColor: 'var(--hh-surface)',
         borderColor: 'var(--hh-border)',
         boxShadow: 'var(--hh-card-shadow)',
       }}
     >
-      {/* UPPER SECTION: CATEGORY HEADER + INTERACTIVE PORTAL DIRECTORY LINKS */}
-      <div className="p-4 sm:p-5 flex flex-col gap-3">
-        <div
-          className="flex items-center justify-between gap-2 border-b pb-2.5 font-space-mono text-[11px] uppercase tracking-[0.18em]"
-          style={{ borderColor: 'var(--hh-border)' }}
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="font-bold truncate" style={{ color: 'var(--hh-accent-2)' }}>
-              {categoryLabel}
-            </span>
-            <span aria-hidden="true" style={{ color: 'var(--hh-border)' }}>
-              ·
-            </span>
-            <span className="tabular-nums font-bold" style={{ color: 'var(--hh-muted)' }}>
-              {String(groupSections.length).padStart(2, '0')}
-            </span>
-          </div>
+      {/* Full-Bleed Local Verified Visual Stage */}
+      <img
+        key={activeImageUrl}
+        src={activeImageUrl}
+        alt={`${activeTitle} photorealistic cinema preview`}
+        referrerPolicy="no-referrer"
+        className="absolute inset-0 w-full h-full object-cover object-center opacity-90 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/card:scale-[1.06]"
+      />
 
-          <button
-            type="button"
-            onClick={() => void handleManualHydrate()}
-            disabled={isHydrating}
-            title="Hydrate AI Media (Gemini / R2 / IndexedDB Cache)"
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[9.5px] font-bold tracking-wider transition-colors cursor-pointer shrink-0"
-            style={{
-              borderColor: activeMediaRecord ? '#f59e0b' : 'var(--hh-border)',
-              color: activeMediaRecord ? '#f59e0b' : 'var(--hh-muted)',
-              backgroundColor: 'var(--hh-bg)',
-            }}
-          >
-            <Sparkles className="w-3 h-3" />
-            <span>
-              {isHydrating
-                ? 'HYDRATING...'
-                : activeMediaRecord?.source === 'gemini'
-                ? 'GEMINI 4K'
-                : activeMediaRecord?.source === 'r2'
-                ? 'R2 CACHED'
-                : activeMediaRecord
-                ? 'IDB CACHED'
-                : 'HYDRATE AI MEDIA'}
-            </span>
-          </button>
+      {/* Contrast Scrim */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(10,10,10,0.45) 0%, rgba(10,10,10,0.12) 45%, rgba(10,10,10,0.92) 100%)',
+        }}
+      />
+
+      {/* 60FPS Atmospheric Lighting Overlay */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 w-full h-full z-10"
+      />
+
+      {/* TOP COMPACT BADGE */}
+      <div className="relative z-20 p-5 flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-black/70 backdrop-blur-md border border-white/15 font-space-mono text-[10px] font-bold uppercase tracking-[0.16em] text-white">
+          <span
+            className="w-2 h-2 rounded-full shrink-0"
+            style={{ backgroundColor: activeSection?.accent || '#e11d48' }}
+          />
+          <span>{countBadge}</span>
+        </span>
+      </div>
+
+      {/* RESTING MINIMAL FOOTER: BOLD TITLE ONLY */}
+      <div
+        className={`absolute bottom-0 left-0 right-0 z-20 p-6 transition-all duration-300 ease-out ${
+          isExpanded
+            ? 'opacity-0 translate-y-4 pointer-events-none'
+            : 'group-hover/card:opacity-0 group-hover/card:translate-y-4'
+        }`}
+      >
+        <h3 className="font-bebas text-3xl sm:text-4xl tracking-wide text-white leading-none">
+          {categoryLabel}
+        </h3>
+      </div>
+
+      {/* HOVER (DESKTOP) / TAP (MOBILE) INTERACTIVE PORTAL & DESCRIPTION DRAWER */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`absolute inset-x-3 bottom-3 z-30 rounded-2xl p-4 sm:p-5 backdrop-blur-2xl border border-white/20 bg-black/88 text-white transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] space-y-3 ${
+          isExpanded
+            ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+            : 'opacity-0 translate-y-5 scale-95 pointer-events-none group-hover/card:opacity-100 group-hover/card:translate-y-0 group-hover/card:scale-100 group-hover/card:pointer-events-auto'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-bebas text-2xl tracking-wide text-white leading-none truncate">
+            {activeTitle}
+          </h3>
+          <span className="font-space-mono text-[10px] font-bold text-[#10b981] shrink-0">
+            {basePreset.hudTag}
+          </span>
         </div>
 
-        <ul className="divide-y" style={{ borderColor: 'var(--hh-border)' }}>
+        <p className="text-xs text-zinc-200 leading-snug line-clamp-2 font-medium">
+          {activeDesc}
+        </p>
+
+        <div className="max-h-[145px] overflow-y-auto pr-1 divide-y divide-white/10">
           {groupSections.map((sec) => {
             const localized = t.sections[sec.id];
             const title = localized?.title || sec.title;
             const isActiveRow = sec.id === activeSection?.id;
 
             return (
-              <li
+              <div
                 key={sec.id}
                 onMouseEnter={() => {
                   setActivePortalId(sec.id);
                   onSetCursorLabel(`${title} ↗`);
                 }}
                 onFocus={() => setActivePortalId(sec.id)}
-                className="group/row relative py-2 first:pt-0.5 last:pb-0.5 flex items-center justify-between gap-2.5 rounded-lg px-1.5 -mx-1.5 transition-colors duration-150"
-                style={{
-                  borderColor: 'var(--hh-border)',
-                  backgroundColor: isActiveRow ? 'rgba(245, 158, 11, 0.08)' : 'transparent',
-                }}
+                className="py-1.5 flex items-center justify-between gap-2"
               >
                 <a
                   href={`#${sec.id}`}
                   onClick={(e) => onJumpToSection(e, sec.id)}
-                  className="flex items-center gap-2 min-w-0 hover:opacity-95"
+                  className="flex items-center gap-2 min-w-0 hover:text-white transition-colors"
                 >
                   <span
-                    className="w-2 h-2 rounded-full shrink-0 transition-transform duration-200"
-                    style={{
-                      backgroundColor: isActiveRow ? '#f59e0b' : sec.accent,
-                      transform: isActiveRow ? 'scale(1.3)' : 'scale(1)',
-                    }}
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: isActiveRow ? '#10b981' : sec.accent }}
                   />
-                  <span
-                    className="text-sm font-extrabold tracking-tight truncate"
-                    style={{ color: isActiveRow ? 'var(--hh-text)' : 'var(--hh-text)' }}
-                  >
+                  <span className="text-xs font-extrabold tracking-tight truncate text-white">
                     {title}
                   </span>
                 </a>
@@ -319,73 +273,17 @@ export default function DynamicPortalCard({
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Visit ${title} at ${sec.url}`}
-                  className="font-space-mono text-[10.5px] inline-flex items-center gap-1 shrink-0 transition-colors hover:underline"
-                  style={{ color: isActiveRow ? 'var(--hh-accent-2)' : 'var(--hh-muted)' }}
+                  className="font-space-mono text-[10px] inline-flex items-center gap-1 shrink-0 text-zinc-300 hover:text-white hover:underline"
                 >
-                  <span className="truncate max-w-[165px]">{sec.url}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5 shrink-0" style={{ color: sec.accent }} />
+                  <span className="truncate max-w-[130px]">{sec.url}</span>
+                  <ArrowUpRight className="w-3 h-3 shrink-0" style={{ color: '#e11d48' }} />
                 </a>
-              </li>
+              </div>
             );
           })}
-        </ul>
-      </div>
-
-      {/* LOWER STAGE: PHOTOREALISTIC CINEMA VIEWPORT (INDEXEDDB + R2 + GEMINI HYDRATED) */}
-      <div className="relative flex-1 min-h-[205px] w-full overflow-hidden border-t bg-[#09090b]" style={{ borderColor: 'var(--hh-border)' }}>
-        {/* Crossfading High-Resolution Photorealistic Still */}
-        <img
-          key={activeImageUrl}
-          src={activeImageUrl}
-          alt={`${activeSection?.title ?? categoryLabel} photorealistic cinema preview`}
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-90 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/card:scale-[1.06]"
-        />
-
-        {/* Measured Cinema Contrast Scrim */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(9,9,11,0.40) 0%, rgba(9,9,11,0.16) 42%, rgba(9,9,11,0.88) 100%)',
-          }}
-        />
-
-        {/* 60FPS Context-Directed HTML5 Canvas Overlay */}
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 w-full h-full z-10"
-        />
-
-        {/* Live Telemetry HUD Overlay */}
-        <div className="relative z-20 flex flex-col justify-between h-full min-h-[205px] p-4 text-white">
-          <div className="flex items-center justify-between gap-2 font-space-mono text-[10px] tracking-[0.14em] uppercase">
-            <span className="px-2 py-0.5 rounded bg-black/65 backdrop-blur-md border border-white/15 font-bold text-[#f59e0b] truncate">
-              {effectiveHudTag}
-            </span>
-            <span className="text-zinc-300/90 tabular-nums shrink-0 hidden sm:inline">
-              {basePreset.fpsSpec}
-            </span>
-          </div>
-
-          <div className="space-y-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="font-bebas text-2xl tracking-wider uppercase leading-none text-white">
-                {t.sections[activeSection?.id ?? '']?.title || activeSection?.title || categoryLabel}
-              </span>
-              <span className="font-space-mono text-[10px] text-zinc-300 truncate">
-                {effectiveLensSpec}
-              </span>
-            </div>
-            <p className="text-xs text-zinc-200/90 leading-snug line-clamp-2 font-medium">
-              {effectiveDirective}
-            </p>
-          </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 // END OF FILE: src/components/DynamicPortalCard.tsx

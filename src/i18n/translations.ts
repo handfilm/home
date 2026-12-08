@@ -247,11 +247,11 @@ const EN_SECTIONS: Record<string, LocalizedSectionItem> = {
   },
   arutemika: {
     title: 'ARUTEMIKA',
-    category: '02 / COMMERCE',
-    sub: 'B2B / Corporate / Wholesale Commerce',
-    desc: 'A dedicated environment for corporate and wholesale buyers — sourcing, bulk catalogue and account ordering.',
-    cta: 'ENTER B2B',
-    status: 'ACCEPTING BULK ORDERS · ENTERPRISE CATALOGUE',
+    category: '02 / TECH PARTNER',
+    sub: 'Independent Real Leather Exporter · Tech by HANDS & HEAD',
+    desc: 'Independent real leather exporter (arutemika.com). HANDS & HEAD collaborates strictly as its technology provider.',
+    cta: 'VISIT ARUTEMIKA',
+    status: 'INDEPENDENT REAL LEATHER EXPORTER · TECH PARTNER',
   },
   articles: {
     title: 'ARTICLES',
@@ -817,7 +817,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       { commerce: 'কমার্স', content: 'মিডিয়া', manuf: 'ম্যানুফ্যাকচারিং', lifestyle: 'লাইফস্টাইল', food: 'কৃষি ও খাদ্য', apps: 'অ্যাপস' },
       {
         d2c: { title: 'ডি২সি শপ', sub: 'হ্যান্ডস অ্যান্ড হেড কনজিউমার কমার্স', desc: 'প্রিমিয়াম চামড়াজাত পণ্য, ড্রপস ও সরাসরি হোয়াটসঅ্যাপ অর্ডার।', cta: 'শপে যান', status: 'নতুন ড্রপ · ভল্ট লেদার সিরিজ · লাইভ' },
-        arutemika: { title: 'আরুতেমিকা', sub: 'বি২বি ও কর্পোরেট পাইকারি কমার্স', desc: 'কর্পোরেট ও পাইকারি ক্রেতাদের জন্য বাল্ক ক্যাটালগ ও অর্ডার।', cta: 'বি২বি-তে যান', status: 'বাল্ক অর্ডার চালু · এন্টারপ্রাইজ ক্যাটালগ' },
+        arutemika: { title: 'আরুতেমিকা', sub: 'স্বাধীন রিয়েল লেদার রপ্তানিকারক · টেক পার্টনার HANDS & HEAD', desc: 'স্বাধীন প্রকৃত চামড়া রপ্তানিকারক (arutemika.com) — HANDS & HEAD কেবল প্রযুক্তি সরবরাহকারী হিসেবে কাজ করে।', cta: 'আরুতেমিকা দেখুন', status: 'স্বাধীন লেদার রপ্তানিকারক · টেক পার্টনার' },
         articles: { title: 'প্রবন্ধ', sub: 'গবেষণা, নকশা ও প্রযুক্তি', desc: 'শিল্প নকশা ও কৃত্রিম বুদ্ধিমত্তা নিয়ে গভীর বিশ্লেষণ।', cta: 'প্রবন্ধ পড়ুন', status: 'নতুন প্রবন্ধ · এআই আর্কিটেকচার' },
         studio: { title: 'স্টুডিও', sub: 'হ্যান্ডফিল্ম ও স্টোরিবোর্ড সিনেমা ইঞ্জিন', desc: 'ওয়েবজিএল২ এআই ভিডিও প্ল্যাটফর্ম ও এনএলই এডিটর।', cta: 'স্টুডিওতে যান', status: 'হ্যান্ডফিল্ম · ওয়েবজিএল২ সক্রিয়' },
         aural: { title: 'অরাল', sub: 'শব্দ ও অডিও ইঞ্জিনিয়ারিং', desc: 'অ্যাকোস্টিক রিসার্চ ও পরিবেষ্টিত সাউন্ডস্কেপ।', cta: 'শুনুন', status: 'সাউন্ড ল্যাব · ফ্রিকোয়েন্সি লাইভ' },
@@ -1029,7 +1029,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       { commerce: 'कॉमर्स', content: 'मीडिया', manuf: 'मैन्युफैक्चरिंग', lifestyle: 'लाइफस्टाइल', food: 'कृषि और खाद्य', apps: 'ऐप्स' },
       {
         d2c: { title: 'D2C शॉप', sub: 'उपभोक्ता कॉमर्स', desc: 'प्रीमियम लेदर उत्पाद, ड्रॉप्स और व्हाट्सएप ऑर्डरिंग।', cta: 'शॉप खोलें' },
-        arutemika: { title: 'अरुतेमिका', sub: 'B2B और होलसेल कॉमर्स', desc: 'कॉर्पोरेट खरीदारों के लिए थोक कैटलॉग।', cta: 'B2B खोलें' },
+        arutemika: { title: 'अरुतेमिका', sub: 'स्वतंत्र रियल लेदर निर्यातक · टेक: HANDS & HEAD', desc: 'स्वतंत्र रियल लेदर निर्यातक (arutemika.com), जिसके लिए HANDS & HEAD केवल तकनीकी प्रदाता है।', cta: 'अरुतेमिका देखें' },
         studio: { title: 'स्टूडियो', sub: 'हैंडफिल्म WebGL2 सिनेमा इंजन', desc: 'ब्राउज़र-आधारित AI वीडियो प्लेटफॉर्म।', cta: 'स्टूडियो खोलें' },
       }
     ),
@@ -1223,7 +1223,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       { commerce: '商业', content: '内容媒体', manuf: '工业制造', lifestyle: '生活方式', food: '农业食品', apps: '软件应用' },
       {
         d2c: { title: 'D2C 商店', sub: '直面消费者精品零售', desc: '小批量皮革、重磅卫衣及 WhatsApp 快捷下单。', cta: '进入商店' },
-        arutemika: { title: 'ARUTEMIKA', sub: 'B2B 与企业级批发采购', desc: '企业采购目录、大宗定制及账户管理。', cta: '进入 B2B' },
+        arutemika: { title: 'ARUTEMIKA', sub: '独立真皮出口商 · HANDS & HEAD 提供技术支持', desc: '独立真皮出口企业 (arutemika.com)，HANDS & HEAD 仅作为技术提供商合作。', cta: '访问 ARUTEMIKA' },
         studio: { title: 'STUDIO 影棚', sub: 'Handfilm WebGL2 AI 视频平台', desc: '浏览器原生 AI 视频剪辑与 Cloudflare 流媒体。', cta: '进入影棚' },
       }
     ),
@@ -1417,7 +1417,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       { commerce: 'コマース', content: 'メディア', manuf: '製造拠点', lifestyle: 'ライフスタイル', food: '農産・食品', apps: 'アプリ群' },
       {
         d2c: { title: 'D2C ショップ', sub: '直販コンシューマーストア', desc: '限定レザー製品・ドロップの WhatsApp 優先注文。', cta: 'ショップへ' },
-        arutemika: { title: 'ARUTEMIKA', sub: 'B2B 法人卸売ポータル', desc: '法人・卸売バイヤー向け大口調達カタログ。', cta: 'B2B へ' },
+        arutemika: { title: 'ARUTEMIKA', sub: '独立本革輸出企業 · 技術提供 HANDS & HEAD', desc: '独立した本革輸出企業 (arutemika.com)。HANDS & HEAD は技術プロバイダーとしてのみ協業しています。', cta: 'ARUTEMIKA へ' },
         studio: { title: 'STUDIO', sub: 'Handfilm WebGL2 シネマエンジン', desc: 'ブラウザ内蔵 AI ビデオ編集＆Cloudflare 配信。', cta: 'スタジオへ' },
       }
     ),
@@ -1611,7 +1611,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       { commerce: 'COMERCIO', content: 'CONTENIDO', manuf: 'MANUFACTURA', lifestyle: 'ESTILO DE VIDA', food: 'AGRO Y ALIMENTOS', apps: 'APPS' },
       {
         d2c: { title: 'TIENDA D2C', sub: 'Comercio Directo al Consumidor', desc: 'Lanzamientos limitados de cuero, ropa y pedidos por WhatsApp.', cta: 'IR A LA TIENDA' },
-        arutemika: { title: 'ARUTEMIKA', sub: 'Comercio B2B y Mayorista', desc: 'Catálogo corporativo y abastecimiento al por mayor.', cta: 'ENTRAR B2B' },
+        arutemika: { title: 'ARUTEMIKA', sub: 'Exportador Independiente de Cuero Real · Tech por HANDS & HEAD', desc: 'Exportador independiente de cuero real (arutemika.com). HANDS & HEAD colabora únicamente como proveedor tecnológico.', cta: 'VISITAR ARUTEMIKA' },
         studio: { title: 'STUDIO', sub: 'Motor WebGL2 Handfilm y Storyboard', desc: 'Plataforma de video IA y editor NLE en navegador.', cta: 'ENTRAR STUDIO' },
       }
     ),
@@ -1805,7 +1805,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       { commerce: 'HANDEL', content: 'MEDIEN', manuf: 'FERTIGUNG', lifestyle: 'LIFESTYLE', food: 'AGRAR & FOOD', apps: 'APPS' },
       {
         d2c: { title: 'D2C SHOP', sub: 'Direktvertrieb für Endkunden', desc: 'Limitierte Leder-Drops, Streetwear & WhatsApp-Direktbestellung.', cta: 'ZUM SHOP' },
-        arutemika: { title: 'ARUTEMIKA', sub: 'B2B & Großhandel', desc: 'Großhandelskatalog und direkte Fabrikbeschaffung.', cta: 'B2B ÖFFNEN' },
+        arutemika: { title: 'ARUTEMIKA', sub: 'Unabhängiger Echtleder-Exporteur · Tech von HANDS & HEAD', desc: 'Unabhängiger Echtleder-Exporteur (arutemika.com). HANDS & HEAD agiert ausschließlich als Technologiepartner.', cta: 'ARUTEMIKA BESUCHEN' },
         studio: { title: 'STUDIO', sub: 'Handfilm WebGL2 Kino-Engine', desc: 'Browser-basierte KI-Videoproduktion & Cloudflare Hosting.', cta: 'STUDIO ÖFFNEN' },
       }
     ),
@@ -1999,7 +1999,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       { commerce: 'HANDEL', content: 'MEDIA', manuf: 'PRODUCTIE', lifestyle: 'LIFESTYLE', food: 'AGRO & VOEDING', apps: 'APPS' },
       {
         d2c: { title: 'D2C WINKEL', sub: 'Directe Consumentenhandel', desc: 'Luxe leerproducten, drops en snelle WhatsApp-bestellingen.', cta: 'NAAR WINKEL' },
-        arutemika: { title: 'ARUTEMIKA', sub: 'B2B & Groothandel', desc: 'Zakelijke inkoopcatalogus en bulkbestellingen.', cta: 'OPEN B2B' },
+        arutemika: { title: 'ARUTEMIKA', sub: 'Onafhankelijke Echt-Leer Exporteur · Tech door HANDS & HEAD', desc: 'Onafhankelijke echt-leer exporteur (arutemika.com). HANDS & HEAD werkt uitsluitend samen als technologiepartner.', cta: 'BEZOEK ARUTEMIKA' },
         studio: { title: 'STUDIO', sub: 'Handfilm WebGL2 Cinema Engine', desc: 'AI-videoplatform en NLE-editor in de browser.', cta: 'OPEN STUDIO' },
       }
     ),
