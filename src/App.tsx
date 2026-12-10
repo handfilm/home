@@ -34,8 +34,10 @@ import AmbientShaderCanvas from './components/AmbientShaderCanvas';
 import CommandPalette from './components/CommandPalette';
 import BottomCommandDock from './components/navigation/BottomCommandDock';
 import ReturningVisitorBanner from './components/ReturningVisitorBanner';
+import ArchitectHud, { ArchitectAtmosphereMode } from './components/ArchitectHud';
 
 const LANGUAGE_STORAGE_KEY = 'hh_master_language';
+const ATMOSPHERE_STORAGE_KEY = 'hh_architect_atmosphere';
 
 interface AppShellProps {
   activeTab: ActiveTab;
@@ -100,8 +102,32 @@ function AppShell({
   // PWA State
   const [canInstallPwa, setCanInstallPwa] = useState(false);
 
-  // Command Palette State
+  // Command Palette & Architect Ghost HUD State
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isArchitectHudOpen, setIsArchitectHudOpen] = useState(false);
+  const sessionStartMs = useMemo(() => Date.now(), []);
+  const [ambientAtmosphere, setAmbientAtmosphere] = useState<ArchitectAtmosphereMode>(() => {
+    try {
+      const saved = localStorage.getItem(ATMOSPHERE_STORAGE_KEY);
+      if (saved === 'standard' || saved === 'overdrive' || saved === 'noir') {
+        return saved;
+      }
+    } catch {
+      // ignore
+    }
+    return 'standard';
+  });
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-hh-atmosphere', ambientAtmosphere);
+    }
+    try {
+      localStorage.setItem(ATMOSPHERE_STORAGE_KEY, ambientAtmosphere);
+    } catch {
+      // ignore
+    }
+  }, [ambientAtmosphere]);
 
   // Visited Portals State
   const [visitedPortals, setVisitedPortals] = useState<string[]>(() => {
@@ -260,7 +286,25 @@ function AppShell({
   // Global Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) {
+      const targetEl = e.target as HTMLElement | null;
+      if (
+        targetEl &&
+        (['INPUT', 'TEXTAREA', 'SELECT'].includes(targetEl.tagName) || targetEl.isContentEditable)
+      ) {
+        return;
+      }
+
+      const lowerKey = e.key.toLowerCase();
+      const isShiftH = e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && lowerKey === 'h';
+      const isCtrlShiftA = (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && lowerKey === 'a';
+
+      if (isShiftH || isCtrlShiftA) {
+        e.preventDefault();
+        setIsArchitectHudOpen((prev) => !prev);
+        return;
+      }
+
+      if (isArchitectHudOpen) {
         return;
       }
 
@@ -288,7 +332,7 @@ function AppShell({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [cycleGrade, setActiveTab]);
+  }, [cycleGrade, isArchitectHudOpen, setActiveTab]);
 
   const handleJoinRoom = (newRoomId: string) => {
     if (syncEngineRef.current) {
@@ -473,6 +517,7 @@ function AppShell({
         onSelectLanguage={handleSelectLanguage}
         canInstallPwa={canInstallPwa}
         onPromptInstall={promptPwaInstall}
+        onBrandTap={() => setIsArchitectHudOpen(true)}
         t={t}
       />
 
@@ -687,6 +732,18 @@ function AppShell({
 
       {/* Keyboard Shortcut HUD */}
       <KeyboardHud />
+
+      {/* Hidden Architect Mode / Ghost Command HUD */}
+      <ArchitectHud
+        isOpen={isArchitectHudOpen}
+        onClose={() => setIsArchitectHudOpen(false)}
+        sections={sections}
+        sessionStartMs={sessionStartMs}
+        atmosphere={ambientAtmosphere}
+        onChangeAtmosphere={setAmbientAtmosphere}
+        onOpenQuickJump={() => setIsCommandPaletteOpen(true)}
+        onJumpToSection={handleJumpToSectionId}
+      />
     </div>
   );
 }

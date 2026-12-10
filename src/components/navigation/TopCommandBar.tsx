@@ -40,6 +40,7 @@ export interface TopCommandBarProps {
   onSelectLanguage: (lang: Language) => void;
   canInstallPwa: boolean;
   onPromptInstall: () => Promise<boolean> | void;
+  onBrandTap?: () => void;
   t: TranslationDictionary;
 }
 
@@ -67,6 +68,7 @@ export default function TopCommandBar({
   onSelectLanguage,
   canInstallPwa,
   onPromptInstall,
+  onBrandTap,
   t,
 }: TopCommandBarProps) {
   const { colorMode, toggleColorMode, themeTabKey, palette, isDark } = useTheme();
@@ -75,6 +77,7 @@ export default function TopCommandBar({
   const [hoveredUtilId, setHoveredUtilId] = useState<string>('search');
   const [installFeedback, setInstallFeedback] = useState(false);
   const utilityMenuRef = useRef<HTMLDivElement | null>(null);
+  const brandTapTimestampsRef = useRef<number[]>([]);
 
   const isBangla = language === 'bn';
 
@@ -82,6 +85,20 @@ export default function TopCommandBar({
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     setActiveTab(tab);
+  };
+
+  const handleBrandLockupClick = (e: React.MouseEvent<HTMLElement>) => {
+    const now = Date.now();
+    const recent = brandTapTimestampsRef.current.filter((ts) => now - ts <= 2000);
+    recent.push(now);
+    if (recent.length >= 5) {
+      brandTapTimestampsRef.current = [];
+      e.preventDefault();
+      onBrandTap?.();
+      return;
+    }
+    brandTapTimestampsRef.current = recent;
+    handleTabNav(e, 'home');
   };
 
   useEffect(() => {
@@ -258,8 +275,8 @@ export default function TopCommandBar({
         {/* ZONE 1: Left Brand Lockup (Logo + SUPER BOLD Tagline Beneath) */}
         <a
           href="#home"
-          onClick={(e) => handleTabNav(e, 'home')}
-          className="group flex flex-col justify-center min-w-0 shrink-0 cursor-pointer hover:opacity-95 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 rounded-lg py-0.5"
+          onClick={handleBrandLockupClick}
+          className="group flex flex-col justify-center min-w-0 shrink-0 cursor-pointer select-none hover:opacity-95 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 rounded-lg py-0.5"
           style={{ color: 'var(--hh-text)' }}
           aria-label="HANDS & HEAD — One Core, Many Worlds."
         >

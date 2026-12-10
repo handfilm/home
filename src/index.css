@@ -885,4 +885,83 @@ html[data-device-mode="desktop-studio"] body {
   min-width: 1280px;
   overflow-x: auto;
 }
+
+/* ════════════════════════════════════════════════════════════════
+   ARCHITECT MODE / GHOST COMMAND HUD & ATMOSPHERE FX (SCOPED)
+════════════════════════════════════════════════════════════════ */
+
+@keyframes hh-architect-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hh-architect-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.hh-architect-overlay {
+  animation: hh-architect-fade-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hh-architect-shell {
+  animation: hh-architect-panel-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hh-architect-stagger-1 {
+  animation: hh-stagger-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both;
+}
+.hh-architect-stagger-2 {
+  animation: hh-stagger-enter 320ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
+}
+.hh-architect-stagger-3 {
+  animation: hh-stagger-enter 360ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+}
+.hh-architect-stagger-4 {
+  animation: hh-stagger-enter 400ms cubic-bezier(0.16, 1, 0.3, 1) 190ms both;
+}
+
+/* Ambient FX Switcher Modifiers on Main Canvas Backdrop */
+html[data-hh-atmosphere="overdrive"] .hh-home-grid-layer {
+  background-image:
+    linear-gradient(rgba(225, 29, 72, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245, 158, 11, 0.12) 1px, transparent 1px) !important;
+  animation-duration: 9s !important;
+}
+
+html[data-hh-atmosphere="overdrive"] .hh-home-glow-layer {
+  opacity: 1;
+  filter: saturate(1.45) brightness(1.18);
+}
+
+html[data-hh-atmosphere="noir"] .hh-home-grid-layer {
+  opacity: 0.45;
+  filter: grayscale(1) contrast(1.15);
+}
+
+html[data-hh-atmosphere="noir"] .hh-home-glow-layer {
+  opacity: 0.25;
+  filter: grayscale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-architect-overlay,
+  .hh-architect-shell,
+  .hh-architect-stagger-1,
+  .hh-architect-stagger-2,
+  .hh-architect-stagger-3,
+  .hh-architect-stagger-4 {
+    animation: none !important;
+  }
+}
 /* END OF FILE: src/index.css */

@@ -192,7 +192,7 @@ export default function HomeLanding({
       {/* Dynamic Animated Architectural Grid Backdrop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 hh-home-grid-motion"
+        className="pointer-events-none fixed inset-0 z-0 hh-home-grid-motion hh-home-grid-layer transition-opacity duration-300"
         style={{
           backgroundImage:
             'linear-gradient(var(--hh-grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--hh-grid-line) 1px, transparent 1px)',
@@ -203,7 +203,7 @@ export default function HomeLanding({
       {/* Crimson & Warm Gold Dual Ambient Top Glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-[65px] left-0 right-0 h-[520px] z-0"
+        className="pointer-events-none absolute top-[65px] left-0 right-0 h-[520px] z-0 hh-home-glow-layer transition-all duration-300"
         style={{
           background: isDark
             ? 'radial-gradient(ellipse 68% 52% at 22% 0%, rgba(225, 29, 72, 0.16), transparent 70%), radial-gradient(ellipse 55% 45% at 82% 12%, rgba(245, 158, 11, 0.12), transparent 70%)'
