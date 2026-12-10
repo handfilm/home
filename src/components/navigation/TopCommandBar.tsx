@@ -26,6 +26,7 @@ import {
   AppsMatrixIcon,
 } from './BrandTabIcons';
 import IconHoverCard from './IconHoverCard';
+import { trackEvent } from '../../services/analytics';
 
 export interface TopCommandBarProps {
   activeTab: ActiveTab;
@@ -105,7 +106,7 @@ export default function TopCommandBar({
   }, []);
 
   const getTabActiveStyle = (
-    tabKey: 'home' | 'handfilm' | 'rawx' | 'apps'
+    tabKey: 'home' | 'handfilm' | 'apps'
   ): React.CSSProperties | undefined => {
     if (tabKey === 'home' && activeTab === 'home') {
       return {
@@ -125,16 +126,6 @@ export default function TopCommandBar({
         boxShadow: isDark
           ? '0 0 26px rgba(6, 182, 212, 0.44)'
           : '0 8px 22px rgba(2, 132, 199, 0.28)',
-      };
-    }
-    if (tabKey === 'rawx' && activeTab === 'rawx-showcase') {
-      return {
-        backgroundColor: palette.accent,
-        borderColor: palette.accent,
-        color: isDark ? '#0c0b0a' : '#ffffff',
-        boxShadow: isDark
-          ? '0 0 26px rgba(217, 119, 6, 0.46)'
-          : '0 8px 22px rgba(180, 83, 9, 0.30)',
       };
     }
     if (tabKey === 'apps' && activeTab === 'ecosystem') {
@@ -165,7 +156,7 @@ export default function TopCommandBar({
       id: 'search',
       title: 'Quick Jump',
       badge: '⌘K',
-      description: 'Instant search across all 24 portals, tools & shortcuts',
+      description: 'Instant search & 3 interactive sliders across portals, speed & RAWx',
       accent: palette.accent,
       icon: <Search className="w-5 h-5" style={{ color: palette.accent }} />,
       onClick: () => {
@@ -263,7 +254,7 @@ export default function TopCommandBar({
         color: 'var(--hh-text)',
       }}
     >
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 py-2 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="w-full max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 py-2 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-3 lg:gap-x-4 gap-y-2">
         {/* ZONE 1: Left Brand Lockup (Logo + SUPER BOLD Tagline Beneath) */}
         <a
           href="#home"
@@ -307,7 +298,7 @@ export default function TopCommandBar({
           className="order-3 md:order-2 w-full md:w-auto flex items-center justify-center shrink-0"
         >
           <div
-            className="inline-flex items-center gap-2 sm:gap-2.5 p-1.5 rounded-2xl border hh-theme-transition"
+            className="inline-flex flex-nowrap items-center justify-center gap-1.5 sm:gap-2.5 p-1 sm:p-1.5 rounded-2xl border hh-theme-transition max-w-full"
             style={{
               backgroundColor: 'var(--hh-surface)',
               borderColor: 'var(--hh-border)',
@@ -359,25 +350,32 @@ export default function TopCommandBar({
             />
 
             <IconHoverCard
-              href="#rawx"
-              onClick={(e) => handleTabNav(e, 'rawx-showcase')}
-              ariaLabel="RAWx — Flagship Brand & Visual Lab"
-              ariaCurrent={activeTab === 'rawx-showcase' ? 'page' : undefined}
-              isActive={activeTab === 'rawx-showcase'}
-              activeStyle={getTabActiveStyle('rawx')}
+              href="https://rawx.handsandhead.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                trackEvent('MASTER_NAVIGATION', {
+                  source: 'top_command_bar',
+                  target: 'rawx',
+                  href: 'https://rawx.handsandhead.com',
+                })
+              }
+              ariaLabel="RAWx — Open https://rawx.handsandhead.com"
+              isActive={false}
               buttonSize="xl"
               buttonShape="rounded-2xl"
               buttonStyle={{ backgroundColor: 'transparent', borderColor: 'transparent' }}
               title="RAWx"
-              badge="19 ENGINES"
+              badge="DIRECT ↗"
               badgeTone="amber"
               urlLabel="rawx.handsandhead.com"
-              description="Flagship Brand & Visual Lab · 19 Interactive Slider Engines & Drops"
+              description="Direct Storefront · Full-Grain Hide, 316L Steel & Heavyweight Apparel"
+              hint="Visit rawx.handsandhead.com ↗"
               align="center"
               position="bottom"
               isBangla={isBangla}
               accentColor={isDark ? '#d97706' : '#b45309'}
-              icon={<RawxForgedIcon isActive={activeTab === 'rawx-showcase'} />}
+              icon={<RawxForgedIcon isActive={false} />}
             />
 
             <IconHoverCard

@@ -603,12 +603,17 @@ function AppShell({
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
         sections={sections}
+        currentSectionIndex={currentSectionIndex}
         onSelectSection={(idx) => {
           setCurrentSectionIndex(idx);
           setActiveTab('ecosystem');
         }}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
+        speed={speed}
+        setSpeed={setSpeed}
+        easing={easing}
+        setEasing={setEasing}
         onToggleSound={handleToggleSound}
         isSoundEnabled={isSoundEnabled}
         language={language}

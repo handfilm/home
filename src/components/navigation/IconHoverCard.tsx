@@ -17,6 +17,8 @@ export interface IconHoverCardProps {
   ariaLabel: string;
   onClick?: (e: React.MouseEvent<HTMLElement>) => void;
   href?: string;
+  target?: string;
+  rel?: string;
   isActive?: boolean;
   activeStyle?: React.CSSProperties;
   buttonSize?: 'sm' | 'md' | 'lg' | 'xl';
@@ -52,6 +54,8 @@ export default function IconHoverCard({
   ariaLabel,
   onClick,
   href,
+  target,
+  rel,
   isActive = false,
   activeStyle,
   buttonSize = 'md',
@@ -135,6 +139,8 @@ export default function IconHoverCard({
   const triggerElement = href ? (
     <a
       href={href}
+      target={target}
+      rel={rel || (target === '_blank' ? 'noopener noreferrer' : undefined)}
       onClick={onClick}
       aria-label={ariaLabel}
       aria-current={ariaCurrent}

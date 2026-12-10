@@ -1,17 +1,23 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { SectionItem, ActiveTab } from '../types';
+import { SectionItem, ActiveTab, EasingType } from '../types';
 import { Search, CornerDownLeft, Sparkles, CheckSquare, Layers, Volume2, Globe, Download, Smartphone, SlidersHorizontal, Home, Film, Factory, Sun, Moon } from 'lucide-react';
 import { Language, LANGUAGE_OPTIONS, TranslationDictionary } from '../i18n/translations';
 import { trackEvent } from '../services/analytics';
 import { ColorMode } from '../context/ThemeContext';
+import QuickJumpSliders from './QuickJumpSliders';
 
 interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
   sections: SectionItem[];
+  currentSectionIndex: number;
   onSelectSection: (index: number) => void;
   activeTab: ActiveTab;
   setActiveTab: (tab: ActiveTab) => void;
+  speed: number;
+  setSpeed: (speed: number) => void;
+  easing: EasingType;
+  setEasing: (easing: EasingType) => void;
   onToggleSound: () => void;
   isSoundEnabled: boolean;
   language: Language;
@@ -41,8 +47,13 @@ export default function CommandPalette({
   isOpen,
   onClose,
   sections,
+  currentSectionIndex,
   onSelectSection,
   setActiveTab,
+  speed,
+  setSpeed,
+  easing,
+  setEasing,
   onToggleSound,
   isSoundEnabled,
   language,
@@ -58,6 +69,7 @@ export default function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [showSliders, setShowSliders] = useState(true);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   // Focus input when opened
@@ -65,6 +77,7 @@ export default function CommandPalette({
     if (isOpen) {
       setQuery('');
       setSelectedIndex(0);
+      setShowSliders(true);
       trackEvent('MASTER_COMMAND_PALETTE_OPEN');
       setTimeout(() => inputRef.current?.focus(), 50);
     }
@@ -341,17 +354,22 @@ export default function CommandPalette({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isOpen) return;
+      const targetEl = e.target as HTMLElement | null;
+      const isInsideSliders = Boolean(targetEl?.closest('[data-quickjump-sliders]'));
 
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
       } else if (e.key === 'ArrowDown') {
+        if (isInsideSliders) return;
         e.preventDefault();
         setSelectedIndex((prev) => (prev + 1) % (filteredCommands.length || 1));
       } else if (e.key === 'ArrowUp') {
+        if (isInsideSliders) return;
         e.preventDefault();
         setSelectedIndex((prev) => (prev - 1 + filteredCommands.length) % (filteredCommands.length || 1));
       } else if (e.key === 'Enter') {
+        if (isInsideSliders) return;
         e.preventDefault();
         const selected = filteredCommands[selectedIndex];
         if (selected) {
@@ -376,7 +394,7 @@ export default function CommandPalette({
       onClick={onClose}
     >
       <div
-        className={`w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden font-mono flex flex-col max-h-[80vh] border hh-theme-transition ${
+        className={`w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden font-mono flex flex-col max-h-[88vh] border hh-theme-transition ${
           language === 'bn' ? 'bangla-text' : ''
         }`}
         style={{
@@ -389,7 +407,7 @@ export default function CommandPalette({
       >
         {/* Search Header */}
         <div
-          className="flex items-center gap-3 px-4 py-3.5 border-b"
+          className="flex items-center gap-2.5 px-4 py-3.5 border-b"
           style={{
             borderColor: 'var(--hh-border)',
             backgroundColor: 'var(--hh-surface-2)',
@@ -405,14 +423,14 @@ export default function CommandPalette({
               setSelectedIndex(0);
             }}
             placeholder={t.command.placeholder}
-            className="flex-1 bg-transparent text-sm outline-none"
+            className="flex-1 min-w-0 bg-transparent text-sm outline-none"
             style={{ color: 'var(--hh-text)' }}
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="text-xs px-1.5 py-0.5 rounded cursor-pointer border"
+              className="text-xs px-1.5 py-0.5 rounded cursor-pointer border shrink-0"
               style={{
                 color: 'var(--hh-muted)',
                 borderColor: 'var(--hh-border)',
@@ -422,8 +440,24 @@ export default function CommandPalette({
               Clear
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setShowSliders((prev) => !prev)}
+            aria-expanded={showSliders}
+            title="Toggle 3 Quick Jump Sliders"
+            className="flex items-center gap-1 text-[10px] uppercase tracking-wider px-2 py-1 rounded border cursor-pointer shrink-0 transition-colors"
+            style={{
+              backgroundColor: showSliders ? 'var(--hh-accent)' : 'var(--hh-surface)',
+              borderColor: showSliders ? 'var(--hh-accent)' : 'var(--hh-border)',
+              color: showSliders ? 'var(--hh-accent-ink)' : 'var(--hh-muted)',
+              fontWeight: showSliders ? 700 : 500,
+            }}
+          >
+            <SlidersHorizontal className="w-3 h-3" />
+            <span>3 Sliders</span>
+          </button>
           <span
-            className="text-[10px] uppercase tracking-wider px-2 py-1 rounded border"
+            className="text-[10px] uppercase tracking-wider px-2 py-1 rounded border shrink-0"
             style={{
               color: 'var(--hh-muted)',
               borderColor: 'var(--hh-border)',
@@ -434,8 +468,25 @@ export default function CommandPalette({
           </span>
         </div>
 
+        {/* All 3 Sliders inside Quick Jump (Stage + Speed + Moved RAWx Special Slider) */}
+        {showSliders && (
+          <QuickJumpSliders
+            isOpen={isOpen}
+            sections={sections}
+            currentSectionIndex={currentSectionIndex}
+            onSelectSection={onSelectSection}
+            speed={speed}
+            setSpeed={setSpeed}
+            easing={easing}
+            setEasing={setEasing}
+            setActiveTab={setActiveTab}
+            onOpenSpeedConsole={onOpenSpeedConsole}
+            onClose={onClose}
+          />
+        )}
+
         {/* Command Results List */}
-        <div className="flex-1 overflow-y-auto p-2 space-y-1">
+        <div className="flex-1 min-h-[160px] overflow-y-auto p-2 space-y-1">
           {filteredCommands.length === 0 ? (
             <div className="py-12 text-center text-xs font-mono" style={{ color: 'var(--hh-muted)' }}>
               {t.command.noResults} &quot;{query}&quot;
